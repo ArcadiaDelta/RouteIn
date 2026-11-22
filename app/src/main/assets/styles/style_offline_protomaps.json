@@ -1,0 +1,172 @@
+{
+  "version": 8,
+  "name": "RouteIn Protomaps Dark",
+  "sources": {
+    "protomaps": {
+      "type": "vector",
+      "url": "__PMTILES_URI__"
+    }
+  },
+  "layers": [
+    {
+      "id": "background",
+      "type": "background",
+      "paint": {
+        "background-color": "#141C27"
+      }
+    },
+    {
+      "id": "earth",
+      "type": "fill",
+      "source": "protomaps",
+      "source-layer": "earth",
+      "paint": {
+        "fill-color": "#1A2332"
+      }
+    },
+    {
+      "id": "water",
+      "type": "fill",
+      "source": "protomaps",
+      "source-layer": "water",
+      "filter": ["==", ["geometry-type"], "Polygon"],
+      "paint": {
+        "fill-color": "#0F1D32"
+      }
+    },
+    {
+      "id": "water-lines",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "water",
+      "filter": ["==", ["geometry-type"], "LineString"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#0F1D32",
+        "line-width": ["interpolate", ["exponential", 1.5], ["zoom"], 10, 0.6, 13, 1.8, 15, 4.0, 17, 8.0]
+      }
+    },
+    {
+      "id": "landuse-park",
+      "type": "fill",
+      "source": "protomaps",
+      "source-layer": "landuse",
+      "minzoom": 9,
+      "filter": ["in", ["get", "kind"], ["literal", ["park", "forest", "garden", "grass", "nature_reserve", "playground", "golf_course"]]],
+      "paint": {
+        "fill-color": "#1C312E",
+        "fill-opacity": 0.75
+      }
+    },
+    {
+      "id": "buildings",
+      "type": "fill",
+      "source": "protomaps",
+      "source-layer": "buildings",
+      "minzoom": 14,
+      "paint": {
+        "fill-color": "#212D40",
+        "fill-opacity": ["interpolate", ["linear"], ["zoom"], 14, 0.0, 15, 0.55]
+      }
+    },
+    {
+      "id": "roads-path",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 15.5,
+      "filter": ["==", ["get", "kind"], "path"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#243144",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 15.5, 0.4, 18, 1.4]
+      }
+    },
+    {
+      "id": "roads-minor",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 13.5,
+      "filter": ["in", ["get", "kind"], ["literal", ["minor_road", "other"]]],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#253347",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 13.5, 0.4, 15, 1.4, 17, 4.5, 19, 9.0]
+      }
+    },
+    {
+      "id": "roads-medium",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 11.5,
+      "filter": ["==", ["get", "kind"], "medium_road"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#2C3C54",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 11.5, 0.4, 13, 1.1, 15, 2.8, 17, 6.5]
+      }
+    },
+    {
+      "id": "roads-major",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 9,
+      "filter": ["==", ["get", "kind"], "major_road"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#384C68",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 9, 0.4, 11, 0.9, 13, 1.8, 15, 4.0, 17, 8.5]
+      }
+    },
+    {
+      "id": "roads-highway-casing",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 8,
+      "filter": ["==", ["get", "kind"], "highway"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#121924",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 8, 1.2, 11, 2.2, 14, 4.8, 17, 11.0]
+      }
+    },
+    {
+      "id": "roads-highway",
+      "type": "line",
+      "source": "protomaps",
+      "source-layer": "roads",
+      "minzoom": 7,
+      "filter": ["==", ["get", "kind"], "highway"],
+      "layout": {
+        "line-cap": "round",
+        "line-join": "round"
+      },
+      "paint": {
+        "line-color": "#4D668A",
+        "line-width": ["interpolate", ["linear"], ["zoom"], 7, 0.7, 11, 1.5, 14, 3.6, 17, 9.0]
+      }
+    }
+  ]
+}

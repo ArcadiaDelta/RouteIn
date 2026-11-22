@@ -1,0 +1,2389 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>RouteIn — Interactive Android UI Blueprint</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Primary Engine: MapLibre GL JS (OpenFreeMap Vector Tiles) -->
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <!-- Auto-Rescue Fallback Engine for Android local content:// sandbox (Zero Web Workers) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    code, pre, .mono { font-family: 'JetBrains Mono', monospace; }
+
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Responsive Phone Frame */
+    .phone-frame {
+      width: 100%;
+      max-width: 420px;
+      height: 92dvh;
+      max-height: 872px;
+      border-radius: 36px;
+      box-shadow:
+        0 0 0 6px #172033,
+        0 0 0 8px #293548,
+        0 25px 60px -15px rgba(0, 0, 0, 0.85);
+      position: relative;
+      overflow: hidden;
+      background: #0d1321;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 6px !important; }
+      .phone-frame {
+        height: 95dvh;
+        border-radius: 26px;
+        box-shadow: 0 0 0 3px #1e293b, 0 12px 35px rgba(0, 0, 0, 0.75);
+      }
+    }
+
+    .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo, .leaflet-control-attribution {
+      display: none !important;
+    }
+
+    .leaflet-container { background: #1d2633 !important; }
+    .gmaps-dark-street { filter: invert(100%) hue-rotate(180deg) brightness(0.94) contrast(0.92) saturate(0.82); }
+    .gmaps-dark-canvas { filter: brightness(1.15) contrast(1.05) saturate(1.15); }
+
+    /* Zero-box Leaflet DivIcon so pills auto-fit text with ZERO overflow */
+    .leaflet-zero-icon {
+      background: transparent !important;
+      border: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      overflow: visible !important;
+    }
+    .leaflet-center-wrap {
+      transform: translate(-50%, -50%);
+      width: max-content;
+    }
+    .leaflet-bottom-wrap {
+      transform: translate(-50%, calc(-100% - 6px));
+      width: max-content;
+    }
+    .leaflet-top-wrap {
+      transform: translate(-50%, 6px);
+      width: max-content;
+    }
+
+    /* Auto-Fit Map Marker Pills */
+    .marker-pill {
+      width: max-content;
+      max-width: 230px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px 3px 5px;
+      border-radius: 9999px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 10.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      cursor: pointer;
+    }
+
+    .marker-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 9999px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      cursor: pointer;
+    }
+
+    /* TJ:Transjakarta-style High-Contrast White Key Stop Pill */
+    .tj-key-stop-pill {
+      width: max-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px 4px 6px;
+      border-radius: 10px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 10.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.75);
+      border: 2px solid #0f172a;
+      cursor: pointer;
+    }
+
+    .route-mid-stop-hit {
+      width: 26px;
+      height: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .route-mid-stop-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 9999px;
+      background: #ffffff;
+      border: 3px solid #0ea5e9;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.85);
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .route-mid-stop-hit:hover .route-mid-stop-dot {
+      transform: scale(1.3);
+      border-color: #38bdf8;
+    }
+    .tj-key-stop-pill:hover {
+      transform: scale(1.05);
+    }
+
+    .alt-route-bubble {
+      width: max-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 10px;
+      font-weight: 800;
+      border: 1.5px solid #64748b;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.75);
+      cursor: pointer;
+    }
+
+    .bundle-shield {
+      width: max-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px 6px;
+      border-radius: 9px;
+      background: #0f172a;
+      border: 1.5px solid #64748b;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      cursor: pointer;
+    }
+
+    .vehicle-pill {
+      width: max-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 8px;
+      color: #ffffff;
+      font-size: 9.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      border: 1.5px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
+      transition: opacity 0.2s ease;
+    }
+
+    .pin-bubble {
+      width: max-content;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      border: 2px solid #ffffff;
+    }
+
+    @keyframes phoneShake {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      15% { transform: translate(-5px, -2px) rotate(-1deg); }
+      30% { transform: translate(5px, 2px) rotate(1deg); }
+      45% { transform: translate(-4px, 3px) rotate(-0.8deg); }
+      60% { transform: translate(4px, -2px) rotate(0.8deg); }
+      75% { transform: translate(-2px, 1px) rotate(-0.4deg); }
+    }
+    .vibrating { animation: phoneShake 0.35s infinite; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col lg:flex-row-reverse items-center lg:items-start justify-center p-4 lg:p-6 gap-6 overflow-x-hidden">
+
+  <!-- ================= ANDROID PHONE SIMULATOR ================= -->
+  <main id="phoneContainer" class="phone-frame flex flex-col select-none">
+
+    <!-- Android Status Bar -->
+    <div class="h-8 px-5 pt-1 flex items-center justify-between bg-[#0b1120] text-[11px] font-semibold text-slate-200 z-50 shrink-0 border-b border-slate-800/60">
+      <div class="flex items-center gap-1.5">
+        <span id="statusClock" class="font-mono">07:42</span>
+        <span id="dndStatusIcon" class="hidden px-1.5 py-0.2 bg-rose-500/25 text-rose-300 rounded text-[9px] font-bold">DND OVERRIDDEN</span>
+      </div>
+      <div class="w-16 h-3.5 bg-black rounded-full mx-auto"></div>
+      <div class="flex items-center gap-2">
+        <span id="networkBadge" class="text-[10px] text-emerald-400 font-mono font-bold">5G</span>
+        <i data-lucide="wifi" class="w-3.5 h-3.5 text-slate-300"></i>
+        <i data-lucide="battery-charging" class="w-4 h-4 text-emerald-400"></i>
+      </div>
+    </div>
+
+    <!-- OFFLINE ROOM DB BANNER -->
+    <div id="offlineDeadZoneBanner" class="hidden bg-amber-950 border-b border-amber-500/50 px-3 py-1.5 flex items-center justify-between z-50 shrink-0">
+      <div class="flex items-center gap-2 min-w-0">
+        <i data-lucide="wifi-off" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+        <div class="text-[10px] text-amber-200 truncate">
+          <strong class="text-white">Offline Cache:</strong> Room DB routes & schedules active
+        </div>
+      </div>
+      <button onclick="openDedicatedScreen('SCHEDULE')" class="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-extrabold text-[9px] shrink-0">
+        Schedule
+      </button>
+    </div>
+
+    <!-- ================= MAIN VIEWPORT ================= -->
+    <div class="relative flex-1 w-full overflow-hidden flex flex-col bg-[#1d2633]">
+
+      <!-- MAP CANVAS (OpenFreeMap MapLibre Vector -> Auto-Rescues to Main-Thread Fallback if Android content:// blocks Web Workers!) -->
+      <div id="map" class="w-full h-full z-10"></div>
+
+      <!-- ================= EXPLORE MODE: TOP FLOATING SEARCH & REGION BAR ================= -->
+      <div id="topExploreBar" class="absolute top-2.5 left-2.5 right-2.5 z-30 space-y-2 pointer-events-none">
+        <div class="pointer-events-auto bg-[#162032] border border-slate-700 rounded-full shadow-xl px-3 py-2 flex items-center gap-2">
+          <button onclick="openDedicatedScreen('SEARCH')" class="flex items-center gap-2.5 flex-1 text-left min-w-0">
+            <div class="w-6 h-6 rounded-full bg-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
+              <i data-lucide="search" class="w-3.5 h-3.5"></i>
+            </div>
+            <span id="searchBarDisplayText" class="text-xs text-slate-300 truncate">Search lines, stations, bus stops, places...</span>
+          </button>
+
+          <button id="clearSearchBtn" onclick="clearFocusDimming()" class="hidden px-2 py-1 rounded-full bg-rose-600 text-white text-[10px] font-bold shrink-0">
+            Reset
+          </button>
+
+          <button onclick="openDedicatedScreen('NFC')" class="px-2.5 py-1 rounded-full bg-[#1e293b] hover:bg-slate-700 text-indigo-300 border border-indigo-400/50 text-[10px] font-bold shrink-0 flex items-center gap-1 transition">
+            <i data-lucide="credit-card" class="w-3.5 h-3.5"></i>
+            <span id="topCardBalBadge">14.5k</span>
+          </button>
+        </div>
+
+        <div class="pointer-events-auto flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button onclick="switchProvinceRegion('jabodetabek')" id="provJabodetabek" class="px-3 py-1 rounded-full text-[10px] font-bold bg-[#162032] text-sky-400 border border-sky-500/70 shadow shrink-0 flex items-center gap-1">
+            <i data-lucide="map-pin" class="w-3 h-3"></i> Jabodetabek
+          </button>
+          <button onclick="switchProvinceRegion('yogya')" id="provYogya" class="px-3 py-1 rounded-full text-[10px] font-bold bg-[#162032] text-slate-300 border border-slate-700 shadow shrink-0">
+            Yogya–Solo
+          </button>
+        </div>
+
+        <div id="focusBanner" class="hidden pointer-events-auto bg-[#121c2e] border border-sky-500/60 rounded-2xl px-3 py-2.5 shadow-xl flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="focusColorDot" class="w-3.5 h-3.5 rounded-full shrink-0 ring-2 ring-white/30"></span>
+            <div class="min-w-0">
+              <div id="focusTitle" class="text-xs font-extrabold text-white truncate">Transjakarta Koridor 13</div>
+              <div id="focusSubtitle" class="text-[10px] text-slate-300 truncate">Transjakarta BRT • Ciledug ↔ Tegal Mampang</div>
+              <div id="focusMeta" class="text-[9.5px] text-emerald-400 font-semibold truncate mt-0.5">05:00–22:00 • Rp 3.500</div>
+            </div>
+          </div>
+          <button onclick="clearFocusDimming()" class="px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-white shrink-0 transition">
+            Show All
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= ACTIVE ROUTE MODE: GOOGLE-MAPS-STYLE START & DESTINATION CARD ================= -->
+      <div id="topRouteCard" class="hidden absolute top-2.5 left-2.5 right-2.5 pointer-events-auto" style="z-index:35">
+        <div class="bg-[#162032] border border-slate-700 rounded-2xl shadow-2xl p-2.5 flex items-center gap-2">
+          <button onclick="exitRouteViewMode()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0 transition">
+            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          </button>
+          <div class="flex-1 min-w-0 divide-y divide-slate-700/80">
+            <button onclick="returnToPathfinderFromMap()" class="w-full py-1 flex items-center gap-2 text-left hover:bg-slate-800/60 rounded-t-lg px-1.5 transition">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 ring-2 ring-sky-400/30 shrink-0"></span>
+              <span id="mapRouteOriginText" class="text-[11px] font-bold text-white truncate">Kost Margonda / Pondok Cina</span>
+            </button>
+            <button onclick="returnToPathfinderFromMap()" class="w-full py-1 flex items-center gap-2 text-left hover:bg-slate-800/60 rounded-b-lg px-1.5 transition">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-rose-500/30 shrink-0"></span>
+              <span id="mapRouteDestText" class="text-[11px] font-bold text-white truncate">Grand Indonesia Mall</span>
+            </button>
+          </div>
+          <button id="mapSwapBtn" onclick="swapOriginAndDestination()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 active:scale-90 text-sky-400 flex items-center justify-center shrink-0 transition" title="Swap Start & Destination">
+            <i data-lucide="arrow-up-down" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= RIGHT-SIDE SMART MODES DOCK ================= -->
+      <div id="rightModesDock" class="absolute right-1.5 top-[92px] pointer-events-auto transition-all duration-200" style="z-index:25">
+        <div class="bg-[#111927] border border-slate-700/90 rounded-2xl p-1.5 shadow-2xl flex flex-col gap-1 w-[100px]">
+          <div class="text-[8px] font-extrabold uppercase tracking-wider text-slate-400 text-center border-b border-slate-800 pb-0.5">
+            Smart Modes
+          </div>
+          <button onclick="toggleRainMode()" class="w-full flex items-center justify-between gap-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition">
+            <div class="flex items-center gap-1"><span class="text-[10px]">🌧️</span><span class="text-[9.5px] font-bold text-slate-200">Rain</span></div>
+            <div id="rainSwitchTrack" class="w-6 h-3.5 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0">
+              <div id="rainSwitchThumb" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-transform"></div>
+            </div>
+          </button>
+          <button onclick="toggleNightAmariMode()" class="w-full flex items-center justify-between gap-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition">
+            <div class="flex items-center gap-1"><span class="text-[10px]">🌙</span><span class="text-[9.5px] font-bold text-slate-200">Night</span></div>
+            <div id="nightSwitchTrack" class="w-6 h-3.5 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0">
+              <div id="nightSwitchThumb" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-transform"></div>
+            </div>
+          </button>
+          <button onclick="toggleOfflineDeadZone()" class="w-full flex items-center justify-between gap-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition">
+            <div class="flex items-center gap-1"><span class="text-[10px]">📵</span><span class="text-[9.5px] font-bold text-slate-200">Offline</span></div>
+            <div id="offlineSwitchTrack" class="w-6 h-3.5 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0">
+              <div id="offlineSwitchThumb" class="w-2.5 h-2.5 rounded-full bg-slate-300 transition-transform"></div>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= ACTIVE ROUTE MODE: TRAFFIC DENSITY TOGGLE ================= -->
+      <div id="rightRouteTrafficDock" class="hidden absolute right-1.5 top-[102px] pointer-events-auto" style="z-index:35">
+        <div class="bg-[#111927] border border-slate-700 rounded-2xl p-2 shadow-2xl flex flex-col gap-1.5 w-[112px]">
+          <div class="text-[8px] font-extrabold uppercase tracking-wider text-amber-400 text-center border-b border-slate-800 pb-1">
+            Route Display
+          </div>
+          <button onclick="toggleRouteTrafficDensityMode()" class="w-full flex items-center justify-between gap-1 px-1 py-1 rounded-lg hover:bg-slate-800 transition">
+            <span class="text-[9.5px] font-bold text-white leading-tight text-left">Traffic<br/>Density</span>
+            <div id="routeTrafficSwitchTrack" class="w-7 h-4 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0">
+              <div id="routeTrafficSwitchThumb" class="w-3 h-3 rounded-full bg-slate-300 transition-transform"></div>
+            </div>
+          </button>
+          <div id="routeTrafficLegend" class="hidden pt-1 border-t border-slate-800 space-y-1 text-[8.5px] font-bold">
+            <div class="flex items-center gap-1.5 text-sky-300"><span class="w-2.5 h-1.5 rounded-full bg-[#38bdf8]"></span> Smooth</div>
+            <div class="flex items-center gap-1.5 text-orange-300"><span class="w-2.5 h-1.5 rounded-full bg-[#f97316]"></span> Minor Jam</div>
+            <div class="flex items-center gap-1.5 text-rose-300"><span class="w-2.5 h-1.5 rounded-full bg-[#ef4444]"></span> Severe Jam</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= BOTTOM-RIGHT GPS LOCATOR BUTTON ================= -->
+      <button id="gpsLocatorFab" onclick="centerOnUser()" class="absolute right-3 bottom-[148px] w-11 h-11 rounded-full bg-[#162032] hover:bg-slate-800 border border-slate-600/80 text-sky-400 shadow-2xl flex items-center justify-center transition" style="z-index:25" title="My Location">
+        <i data-lucide="locate-fixed" class="w-5 h-5"></i>
+      </button>
+
+      <!-- ================= BOTTOM PANEL: COMMUTER NETWORK (SOLID OPAQUE, NO STRIP) ================= -->
+      <section id="panelExplore" class="absolute bottom-0 inset-x-0 z-30 bg-[#0f172a] border-t border-slate-800 rounded-t-3xl px-3.5 pt-3.5 pb-3 shadow-2xl">
+        <div class="flex items-center justify-between mb-2.5">
+          <div>
+            <h2 class="text-xs font-extrabold tracking-wide text-white">Commuter Network</h2>
+            <p class="text-[10px] text-slate-400">Toggle active transit layers on the map</p>
+          </div>
+          <button onclick="openDedicatedScreen('SCHEDULE')" class="px-3 py-1.5 rounded-full bg-[#1e293b] hover:bg-slate-700 text-sky-300 border border-sky-500/40 text-[10px] font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i> Train Schedule
+          </button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="toggleTransportGroup('TRAIN')" id="pillTRAIN" class="p-2.5 rounded-2xl bg-[#1e293b] border-2 border-rose-500 text-left transition flex flex-col gap-0.5 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">🚆 Train</span>
+              <span id="dotTRAIN" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            </div>
+            <div class="text-[9px] text-slate-300 font-medium">KRL • MRT • LRT</div>
+          </button>
+          <button onclick="toggleTransportGroup('BUS')" id="pillBUS" class="p-2.5 rounded-2xl bg-[#1e293b] border-2 border-sky-500 text-left transition flex flex-col gap-0.5 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">🚌 Bus</span>
+              <span id="dotBUS" class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
+            </div>
+            <div class="text-[9px] text-slate-300 font-medium">TJ • Metro • Mini</div>
+          </button>
+          <button onclick="toggleTransportGroup('VAN')" id="pillVAN" class="p-2.5 rounded-2xl bg-[#1e293b] border-2 border-emerald-500 text-left transition flex flex-col gap-0.5 shadow-md">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-white">🚐 Van</span>
+              <span id="dotVAN" class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <div class="text-[9px] text-slate-300 font-medium">Mikrotrans</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= ACTIVE ROUTE MODE: BOTTOM SLIDEABLE ROUTE CARD ================= -->
+      <section id="slideableRouteCard" class="hidden absolute bottom-0 inset-x-0 bg-[#0f172a] border-t border-slate-700 rounded-t-3xl px-4 pt-2.5 pb-3.5 shadow-2xl cursor-grab active:cursor-grabbing" style="z-index:35">
+        <div onclick="returnToPathfinderFromMap()" class="py-1 mb-1.5 flex flex-col items-center cursor-pointer group">
+          <div class="w-11 h-1.5 bg-slate-600 group-hover:bg-sky-400 rounded-full transition"></div>
+          <span class="text-[9px] font-bold text-slate-400 group-hover:text-sky-300 mt-1">Slide up for all routes & Wagon Guide</span>
+        </div>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div id="slideRouteBadges" class="flex flex-wrap gap-1 mb-1"></div>
+            <div class="flex items-baseline gap-2.5">
+              <span id="slideRouteDuration" class="text-xl font-extrabold text-white">44 min</span>
+              <span id="slideRouteFare" class="text-xs font-extrabold text-amber-400">Rp 6.500</span>
+              <span id="slideRouteCrowd" class="text-[10px] font-semibold text-slate-400">Moderate</span>
+            </div>
+          </div>
+          <button onclick="exitRouteViewMode()" class="p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <div id="slideRouteStepChain" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-2 mt-1 border-y border-slate-800 text-[10px] font-extrabold"></div>
+        <div class="flex items-center justify-between gap-2 mt-2.5">
+          <div id="slideRouteNote" class="text-[10px] text-emerald-400 font-semibold truncate flex-1"></div>
+          <button onclick="returnToPathfinderFromMap()" class="px-3.5 py-1.5 rounded-full bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-[10.5px] shrink-0 flex items-center gap-1 shadow">
+            <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i> Steps & Wagons
+          </button>
+        </div>
+      </section>
+
+      <!-- ================= SHARED CORRIDOR BUNDLE INSPECTOR SHEET ================= -->
+      <section id="sheetCorridorBundle" class="hidden absolute bottom-0 inset-x-0 bg-[#0f172a] border-t border-slate-700 rounded-t-3xl p-4 shadow-2xl space-y-3" style="z-index:36">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider text-sky-400">Shared Road Corridor Segment</span>
+            <h3 id="bundleSheetTitle" class="text-sm font-extrabold text-white">Jl. Jend. Sudirman – MH Thamrin</h3>
+          </div>
+          <button onclick="closeCorridorBundleSheet()" class="p-1.5 rounded-full bg-slate-800 text-slate-300 hover:text-white">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">All lines sharing this road segment (tap any line to isolate it on the map):</p>
+        <div id="bundleLinesList" class="space-y-2 max-h-56 overflow-y-auto"></div>
+      </section>
+
+      <!-- ================= STATION / BUS STOP / RANDOM PLACE DETAIL SHEET ================= -->
+      <section id="sheetPlaceDetail" class="hidden absolute bottom-0 inset-x-0 bg-[#0f172a] border-t border-slate-700 rounded-t-3xl p-4 shadow-2xl max-h-[82%] overflow-y-auto space-y-3" style="z-index:42">
+        <div class="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+          <div>
+            <span id="placeDetailTypeBadge" class="px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40">Train Station</span>
+            <h3 id="placeDetailTitle" class="text-base font-extrabold text-white mt-1">Stasiun Manggarai</h3>
+            <p id="placeDetailSub" class="text-[11px] text-slate-400">Central KRL Interchange Hub</p>
+          </div>
+          <button onclick="closePlaceDetailSheet()" class="p-1.5 rounded-full bg-slate-800 text-slate-300 hover:text-white shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="placeServingLinesSection" class="space-y-1.5">
+          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Serving Lines / Corridors</div>
+          <div id="placeDetailLines" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="placeScheduleBtn" onclick="openScheduleForCurrentPlace()" class="flex-1 py-2 px-3 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-[11px] font-bold text-sky-300 flex items-center justify-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5"></i> Train Schedule
+          </button>
+          <button id="placeRouteHereBtn" onclick="routeToCurrentPlace()" class="flex-1 py-2 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-[11px] font-extrabold flex items-center justify-center gap-1.5">
+            <i data-lucide="navigation" class="w-3.5 h-3.5"></i> Route Here
+          </button>
+          <button onclick="setAlarmForCurrentPlace()" class="flex-1 py-2 px-3 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] font-bold text-emerald-300 flex items-center justify-center gap-1.5">
+            <i data-lucide="bell-ring" class="w-3.5 h-3.5"></i> Sleep Alarm
+          </button>
+        </div>
+
+        <div id="stationEmbeddedWagonBox" class="hidden bg-[#162032] border border-slate-700 rounded-2xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-white">🚃 Wagon Position Guide</span>
+            <span class="text-[9px] font-mono text-emerald-400 bg-emerald-500/15 px-1.5 py-0.5 rounded">12-Car KRL</span>
+          </div>
+          <div id="stationWagonGrid" class="grid grid-cols-6 gap-1.5"></div>
+          <div class="flex items-center gap-3 text-[9px] text-slate-400">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-emerald-500 inline-block"></span> Best Escalator / Exit</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-pink-500 inline-block"></span> Khusus Wanita</span>
+          </div>
+          <div id="stationWagonTip" class="text-[11px] text-slate-200 bg-[#0f172a] p-2.5 rounded-xl border border-slate-800 leading-relaxed"></div>
+        </div>
+
+        <div id="busStopEmbeddedInfoBox" class="hidden bg-[#162032] border border-slate-700 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-white">🚌 Bus Frequency & Access</span>
+            <span id="busStopRoofBadge" class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300">☂️ Covered Skybridge</span>
+          </div>
+          <div id="busStopArrivalsList" class="space-y-1.5 text-[11px]"></div>
+        </div>
+      </section>
+
+      <!-- ================= TAB 2: PATHFINDER SCREEN ================= -->
+      <section id="panelRoute" class="hidden absolute inset-0 z-30 bg-[#0d1321] p-3.5 overflow-y-auto space-y-3 pb-20">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Multi-Modal Engine</span>
+            <h2 class="text-base font-extrabold text-white">Smart Route Pathfinder</h2>
+          </div>
+          <button onclick="toggleSimulatedAccessJam()" id="jamSimBtn" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition">
+            ⚠️ Access Jam: ON
+          </button>
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2">
+          <div class="flex-1 min-w-0 space-y-2">
+            <div class="flex items-center gap-2 bg-[#0b1120] px-2.5 py-2 rounded-xl border border-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shrink-0"></span>
+              <span class="text-[10px] text-slate-400 w-8 shrink-0">From</span>
+              <select id="originSelect" onchange="onOriginDestChanged()" class="bg-transparent text-xs font-semibold text-white w-full focus:outline-none truncate">
+                <option value="kost_pocin" selected>Kost Margonda / Pondok Cina (Random Pin)</option>
+                <option value="fasilkom_ui">Fasilkom UI Depok (Campus POI)</option>
+                <option value="st_ui">Stasiun Universitas Indonesia (Station)</option>
+                <option value="gi_mall">Grand Indonesia Mall (Random POI)</option>
+                <option value="scbd_office">Pacific Place SCBD (Random POI)</option>
+                <option value="halte_hi">Halte Bundaran HI Astra (Bus Stop)</option>
+              </select>
+            </div>
+            <div class="flex items-center gap-2 bg-[#0b1120] px-2.5 py-2 rounded-xl border border-slate-800">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+              <span class="text-[10px] text-slate-400 w-8 shrink-0">To</span>
+              <select id="destSelect" onchange="onOriginDestChanged()" class="bg-transparent text-xs font-semibold text-white w-full focus:outline-none truncate">
+                <option value="kost_pocin">Kost Margonda / Pondok Cina (Random Pin)</option>
+                <option value="fasilkom_ui">Fasilkom UI Depok (Campus POI)</option>
+                <option value="st_ui">Stasiun Universitas Indonesia (Station)</option>
+                <option value="gi_mall" selected>Grand Indonesia Mall (Random POI)</option>
+                <option value="scbd_office">Pacific Place SCBD (Random POI)</option>
+                <option value="halte_hi">Halte Bundaran HI Astra (Bus Stop)</option>
+              </select>
+            </div>
+          </div>
+          <button onclick="swapOriginAndDestination()" class="w-9 h-9 rounded-full bg-[#0b1120] hover:bg-slate-800 active:scale-90 border border-slate-700 text-sky-400 flex items-center justify-center shrink-0 transition" title="Swap Start & Destination">
+            <i data-lucide="arrow-up-down" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div id="dynamicAlertsStack" class="space-y-1.5"></div>
+        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1">
+          Tap any route below to view it live on the Map
+        </div>
+        <div class="space-y-2.5" id="routeCardsContainer"></div>
+      </section>
+
+      <!-- ================= TAB 3: STANDALONE SLEEP WAKE-UP ALARM ================= -->
+      <section id="panelAlarm" class="hidden absolute inset-0 z-30 bg-[#0d1321] p-4 overflow-y-auto space-y-3.5 pb-20">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Dedicated Commuter Alarm</span>
+            <h2 class="text-base font-extrabold text-white">Sleep & Station Geofence Wake-Up</h2>
+          </div>
+          <label class="relative inline-flex items-center cursor-pointer">
+            <input type="checkbox" id="alarmMasterToggle" checked onchange="updateAlarmSettings()" class="sr-only peer">
+            <div class="w-11 h-6 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+          </label>
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+              <i data-lucide="radar" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-white" id="alarmTargetLabel">Target: Stasiun Manggarai</div>
+              <div class="text-[11px] text-slate-400" id="alarmRadiusReadout">Trigger Radius: 750m • Active</div>
+            </div>
+          </div>
+          <button onclick="viewAlarmGeofenceOnMap()" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-sky-400 border border-slate-700">
+            View Ring
+          </button>
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3 space-y-2">
+          <label class="text-xs font-bold text-slate-200">1. Place of Trigger</label>
+          <select id="alarmPlaceSelect" onchange="updateAlarmSettings()" class="w-full bg-[#0b1120] border border-slate-800 rounded-xl px-3 py-2 text-xs font-semibold text-white focus:outline-none">
+            <option value="st_manggarai">Stasiun Manggarai (KRL Hub)</option>
+            <option value="st_ui">Stasiun Universitas Indonesia (KRL Bogor)</option>
+            <option value="st_sudirman">Stasiun Sudirman / Dukuh Atas BNI</option>
+            <option value="halte_csw">Halte CSW Integrasi (Koridor 13 / MRT)</option>
+            <option value="st_tanahabang">Stasiun Tanah Abang (KRL Hub)</option>
+          </select>
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-200">2. Trigger Radius Distance</label>
+            <span id="alarmRadiusBadge" class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">750 m</span>
+          </div>
+          <input type="range" id="alarmRadiusSlider" min="250" max="2000" step="50" value="750" oninput="updateAlarmSettings()" class="w-full accent-emerald-500" />
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3 space-y-2">
+          <label class="text-xs font-bold text-slate-200">3. Alarm Mode</label>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="setAlarmMode('SOUND')" id="modeSoundBtn" class="py-2 rounded-xl text-xs font-bold border bg-[#0b1120] border-slate-800 text-slate-400">🔊 Sound</button>
+            <button onclick="setAlarmMode('VIBRATE')" id="modeVibrateBtn" class="py-2 rounded-xl text-xs font-bold border bg-[#0b1120] border-slate-800 text-slate-400">📳 Vibrate</button>
+            <button onclick="setAlarmMode('BOTH')" id="modeBothBtn" class="py-2 rounded-xl text-xs font-bold border bg-emerald-500/20 border-emerald-500 text-emerald-300">⚡ Both</button>
+          </div>
+        </div>
+
+        <div id="soundControlsBox" class="bg-[#162032] border border-slate-800 rounded-2xl p-3 space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-200">4. Custom Alarm Volume</label>
+            <span id="alarmVolumeBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 font-mono text-xs font-bold">90%</span>
+          </div>
+          <input type="range" id="alarmVolumeSlider" min="10" max="100" step="5" value="90" oninput="updateAlarmSettings()" class="w-full accent-sky-400" />
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-slate-200">5. Ringtone</span>
+            <select id="alarmToneSelect" onchange="updateAlarmSettings()" class="bg-[#0b1120] border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-amber-300 focus:outline-none">
+              <option value="krl_chime">KRL Station Melody</option>
+              <option value="tj_bell">Transjakarta Arrival Siren</option>
+              <option value="heavy_pulse">Emergency Commuter Buzzer</option>
+            </select>
+          </div>
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-2 text-[10px] text-amber-200">
+            <strong class="text-white">DND & Silent Override Active:</strong> Forces volume to <strong id="overrideVolText">90%</strong> and bypasses Silent/DND automatically.
+          </div>
+        </div>
+
+        <button onclick="triggerSimulatedWakeAlarm()" class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-extrabold text-xs shadow-lg flex items-center justify-center gap-2">
+          <i data-lucide="bell-ring" class="w-4 h-4"></i> Test Geofence Wake-Up Alarm Now
+        </button>
+      </section>
+
+      <!-- ================= TAB 4: GENERAL SETTINGS ================= -->
+      <section id="panelSettings" class="hidden absolute inset-0 z-30 bg-[#0d1321] p-4 overflow-y-auto space-y-3.5 pb-20">
+        <div class="border-b border-slate-800 pb-3">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">General Settings</span>
+          <h2 class="text-base font-extrabold text-white">Transit Layers & Display</h2>
+        </div>
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+          <div class="text-xs font-bold text-slate-200">Default Visible Categories</div>
+          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+            <span>🚆 Train Lines (KRL, MRT, LRT)</span>
+            <input type="checkbox" id="chkTRAIN" checked onchange="setTransportGroup('TRAIN', this.checked)" class="w-4 h-4 accent-rose-500" />
+          </label>
+          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+            <span>🚌 Bus Corridors (Transjakarta, Metrotrans, Minitrans)</span>
+            <input type="checkbox" id="chkBUS" checked onchange="setTransportGroup('BUS', this.checked)" class="w-4 h-4 accent-sky-500" />
+          </label>
+          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+            <span>🚐 Van Feeders (Mikrotrans / JakLingko)</span>
+            <input type="checkbox" id="chkVAN" checked onchange="setTransportGroup('VAN', this.checked)" class="w-4 h-4 accent-emerald-500" />
+          </label>
+          <label class="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
+            <span>📍 Non-Commuter POIs (Malls, Food, Campus)</span>
+            <input type="checkbox" id="chkPOI" checked onchange="setTransportGroup('POI', this.checked)" class="w-4 h-4 accent-purple-500" />
+          </label>
+        </div>
+
+        <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-200">Shared Road Parallel Ribbon Spacing</span>
+            <span id="offsetBadge" class="text-xs font-mono text-emerald-400 font-bold">4.5 px (Parallel)</span>
+          </div>
+          <p class="text-[10px] text-slate-400">Adjusts side-by-side separation when multiple lines share the same road segment.</p>
+          <input type="range" min="0" max="8" step="1.5" value="4.5" oninput="updateParallelOffsetPx(this.value)" class="w-full accent-emerald-500" />
+        </div>
+      </section>
+
+      <!-- ================= DEDICATED FULL SCREEN A: SEARCH ================= -->
+      <section id="screenSearch" class="hidden absolute inset-0 z-40 bg-[#0d1321] flex flex-col">
+        <div class="p-3 border-b border-slate-800 bg-[#131b2b] space-y-2.5 shrink-0">
+          <div class="flex items-center gap-2">
+            <button onclick="closeDedicatedScreen()" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+            </button>
+            <div class="flex-1 flex items-center bg-[#0b1120] border border-slate-700 rounded-full px-3 py-2 gap-2">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 shrink-0"></i>
+              <input id="dedicatedSearchInput" type="text" placeholder="Search lines, corridors, stations, stops..." class="bg-transparent text-xs text-white placeholder-slate-400 focus:outline-none w-full" oninput="renderDedicatedSearchResults()" />
+              <button onclick="document.getElementById('dedicatedSearchInput').value=''; renderDedicatedSearchResults();" class="text-slate-400 hover:text-white"><i data-lucide="x-circle" class="w-3.5 h-3.5"></i></button>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button onclick="setSearchCategory('ALL')" data-cat="ALL" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-sky-500 text-slate-950 shrink-0">All</button>
+            <button onclick="setSearchCategory('TRAIN_LINE')" data-cat="TRAIN_LINE" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">🚆 Train Lines</button>
+            <button onclick="setSearchCategory('BUS_CORRIDOR')" data-cat="BUS_CORRIDOR" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">🚌 Bus & Van Corridors</button>
+            <button onclick="setSearchCategory('TRAIN_STATION')" data-cat="TRAIN_STATION" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">🚉 Train Stations</button>
+            <button onclick="setSearchCategory('BUS_STOP')" data-cat="BUS_STOP" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">🚏 Bus Stops</button>
+            <button onclick="setSearchCategory('POI')" data-cat="POI" class="search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0">📍 Places</button>
+          </div>
+        </div>
+        <div id="dedicatedSearchResults" class="flex-1 overflow-y-auto divide-y divide-slate-800/80 p-2"></div>
+      </section>
+
+      <!-- ================= DEDICATED FULL SCREEN B: NFC CARD BALANCE ================= -->
+      <section id="screenNfc" class="hidden absolute inset-0 z-40 bg-[#0d1321] flex flex-col">
+        <div class="p-3.5 border-b border-slate-800 bg-[#131b2b] flex items-center gap-3 shrink-0">
+          <button onclick="closeDedicatedScreen()" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+          <div>
+            <span class="text-[9px] font-extrabold uppercase tracking-wider text-purple-400">Android NfcAdapter</span>
+            <h2 class="text-sm font-extrabold text-white">Commuter Card Balance</h2>
+          </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-4 space-y-4">
+          <div class="bg-gradient-to-br from-indigo-900 via-[#1a2238] to-purple-950 border border-purple-400/40 rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <span id="nfcCardTypeLabel" class="px-2.5 py-1 rounded-full bg-purple-500/20 text-purple-200 text-[10px] font-extrabold uppercase">JakLingko • Mandiri e-Money</span>
+              <i data-lucide="nfc" class="w-5 h-5 text-sky-400"></i>
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-400">Available Card Balance</div>
+              <div id="nfcBalanceBig" class="text-3xl font-extrabold text-white font-mono mt-0.5">Rp 14.500</div>
+              <div class="text-[10px] text-slate-400 font-mono mt-1">Card UID: 04:A2:9F:11:8C</div>
+            </div>
+            <div id="nfcRouteCheckBanner" class="p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-xs text-emerald-200 font-semibold leading-snug">
+              ✅ Balance sufficient for selected route (Rp 6.500) & meets Rp 5.000 minimum gate requirement!
+            </div>
+          </div>
+          <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <div class="text-xs font-bold text-white flex items-center gap-2"><i data-lucide="smartphone" class="w-4 h-4 text-sky-400"></i> Simulate Tapping Card on Phone Back</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="simulateNfcTap('JakLingko • Mandiri e-Money', 14500)" class="p-3 rounded-2xl bg-[#0b1120] hover:bg-slate-800 border border-emerald-500/40 text-left transition">
+                <div class="text-sm font-extrabold text-emerald-400 font-mono">Rp 14.500</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">JakLingko Card (Safe)</div>
+              </button>
+              <button onclick="simulateNfcTap('KMT KAI Commuter', 3500)" class="p-3 rounded-2xl bg-[#0b1120] hover:bg-slate-800 border border-rose-500/40 text-left transition">
+                <div class="text-sm font-extrabold text-rose-400 font-mono">Rp 3.500</div>
+                <div class="text-[10px] text-slate-300 mt-0.5">KMT (Below Rp5k Min!)</div>
+              </button>
+            </div>
+          </div>
+          <div class="bg-[#162032] border border-slate-800 rounded-2xl p-3.5 space-y-1.5 text-[11px] text-slate-300">
+            <div class="font-bold text-white mb-1">Jakarta Transit Gate Minimum Balance Rules</div>
+            <div>• <strong>KRL Commuter Line:</strong> Min Rp 5.000 balance required to tap in.</div>
+            <div>• <strong>Mikrotrans (JakLingko):</strong> Rp 0 fare, but requires Rp 5.000 min balance.</div>
+            <div>• <strong>Tarif Integrasi Cap:</strong> Max Rp 10.000 for 3-hour multimodal trips.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= DEDICATED FULL SCREEN C: TRAIN SCHEDULE ================= -->
+      <section id="screenSchedule" class="hidden absolute inset-0 z-40 bg-[#0d1321] flex flex-col">
+        <div class="p-3.5 border-b border-slate-800 bg-[#131b2b] space-y-3 shrink-0">
+          <!-- Fixed Clean Header & Single-Line Clock Badge -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <button onclick="closeDedicatedScreen()" class="p-2 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <div class="min-w-0">
+                <div class="text-[9px] font-extrabold uppercase tracking-wider text-emerald-400 leading-none">Offline Timetables</div>
+                <h2 class="text-sm font-extrabold text-white leading-tight mt-0.5 truncate">Train Schedule</h2>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-[#0b1120] border border-slate-700 text-[10.5px] font-mono font-bold text-slate-200 whitespace-nowrap shrink-0" id="schedClockBadge">07:42 WIB</span>
+          </div>
+
+          <!-- 1. Filter by Station -->
+          <div class="space-y-1">
+            <label class="text-[10px] font-bold uppercase tracking-wider text-slate-400">1. Filter by Station</label>
+            <select id="schedStationFilter" onchange="renderTrainScheduleList()" class="w-full bg-[#0b1120] border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none">
+              <option value="ALL">All Major Stations</option>
+              <option value="st_manggarai">Stasiun Manggarai</option>
+              <option value="st_ui">Stasiun Universitas Indonesia</option>
+              <option value="st_sudirman">Stasiun Sudirman / Dukuh Atas BNI</option>
+              <option value="st_tanahabang">Stasiun Tanah Abang</option>
+              <option value="st_bundaranhi_mrt">Stasiun MRT Bundaran HI</option>
+            </select>
+          </div>
+
+          <!-- 2. Progressive 2-Level Filter: Category (KRL / MRT / LRT) -> Category Lines -->
+          <div class="space-y-1">
+            <div class="flex items-center justify-between">
+              <label id="schedFilterLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">2. Filter by Train Operator</label>
+              <span id="schedFilterHint" class="text-[9.5px] text-slate-500">Tap KRL, MRT, or LRT</span>
+            </div>
+            <div id="schedProgressiveFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1 px-0.5">
+              <!-- Rendered dynamically without clipped rings -->
+            </div>
+          </div>
+        </div>
+        <div id="trainScheduleList" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
+      </section>
+
+      <!-- WAKE-UP ALARM MODAL -->
+      <div id="wakeModal" class="hidden absolute inset-x-4 top-16 z-50 bg-rose-950/95 border-2 border-rose-500 rounded-3xl p-4 shadow-2xl text-center space-y-3">
+        <div class="w-12 h-12 rounded-full bg-rose-500/30 border border-rose-400 flex items-center justify-center mx-auto text-rose-300 animate-bounce">
+          <i data-lucide="bell-ring" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-extrabold uppercase">Geofence Triggered!</span>
+          <h3 id="wakeModalTitle" class="text-base font-extrabold text-white mt-1">Arriving at Stasiun Manggarai</h3>
+          <p id="wakeModalSub" class="text-xs text-rose-200 mt-0.5">Inside trigger radius • DND & Silent Overridden</p>
+        </div>
+        <button onclick="stopSimulatedWakeAlarm()" class="w-full py-2.5 rounded-2xl bg-white text-rose-950 font-extrabold text-xs shadow-lg">I'm Awake! Dismiss Alarm</button>
+      </div>
+    </div>
+
+    <!-- ================= BOTTOM NAVIGATION BAR ================= -->
+    <nav class="h-16 bg-[#0b1120] border-t border-slate-800/90 px-3 flex items-center justify-around z-50 shrink-0">
+      <button onclick="switchTab('EXPLORE')" id="navExplore" class="flex flex-col items-center gap-1 text-sky-400 font-bold text-[10px] transition">
+        <i data-lucide="map" class="w-5 h-5"></i><span>Explore</span>
+      </button>
+      <button onclick="switchTab('ROUTE')" id="navRoute" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-[10px] transition">
+        <i data-lucide="navigation" class="w-5 h-5"></i><span>Pathfinder</span>
+      </button>
+      <button onclick="switchTab('ALARM')" id="navAlarm" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-[10px] transition relative">
+        <i data-lucide="bell" class="w-5 h-5"></i><span>Sleep Alarm</span>
+        <span id="alarmNavDot" class="w-2 h-2 rounded-full bg-emerald-400 absolute top-0.5 right-3"></span>
+      </button>
+      <button onclick="switchTab('SETTINGS')" id="navSettings" class="flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-[10px] transition">
+        <i data-lucide="sliders" class="w-5 h-5"></i><span>Settings</span>
+      </button>
+    </nav>
+  </main>
+
+  <!-- ================= ROUTEIN APP OVERVIEW & INTERACTIVE DEMO ================= -->
+  <aside class="w-full max-w-[420px] lg:w-[440px] bg-slate-900/95 border border-slate-800 rounded-3xl p-4 flex flex-col gap-3.5 shadow-2xl backdrop-blur-md lg:sticky lg:top-6 max-h-[92vh] overflow-y-auto">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3 gap-2">
+      <div>
+        <span class="px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-500/30 rounded-full">Interactive UI Blueprint</span>
+        <h1 class="text-xl font-extrabold tracking-tight text-white mt-1">RouteIn</h1>
+        <p class="text-[11px] text-slate-400">All-in-One Indonesian Commuter Companion</p>
+      </div>
+      <button onclick="resetFullDemo()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700 transition shrink-0">Reset</button>
+    </div>
+
+    <!-- Complete End-to-End Blueprint Summary -->
+    <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3 space-y-2">
+      <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Complete App Architecture Summary</div>
+      <ul class="text-[11px] text-slate-300 space-y-1.5 leading-snug">
+        <li>• <strong class="text-white">Bounded Commuter Map:</strong> Google-Maps-Dark style locked to Jabodetabek & Yogya–Solo with zoom-decluttered pins, live vehicles, and parallel shared-corridor ribbons + shields.</li>
+        <li>• <strong class="text-white">Multi-Modal Pathfinder:</strong> Connects random start/end pins across Train (KRL/MRT/LRT), Bus (TJ/Metro/Mini), and Van (Mikrotrans) with access-jam rerouting, 4 deduplicated categories, and embedded Wagon Position guides.</li>
+        <li>• <strong class="text-white">Hybrid Route Map View:</strong> Combines TJ-style partial-line & key-stop highlighting with Google-Maps-style Traffic Density mode, clickable dimmed alternatives, instant Start/End swap, and slide-up navigation.</li>
+        <li>• <strong class="text-white">Commuter Essentials:</strong> Progressive KRL/MRT/LRT offline schedules, category-filtered search, Rain/Night/Offline Smart Modes, 1-tap NFC Card Balance & Rp5k gate guard, and DND-overriding Sleep Geofence Alarm.</li>
+      </ul>
+    </div>
+
+    <!-- Full 1-Click Feature Test Suite -->
+    <div class="space-y-1.5">
+      <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">1-Click Interactive Feature Demos</div>
+      <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+        <button onclick="launchDemo('corridors')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">🛣️ Shared Corridors</button>
+        <button onclick="launchDemo('focus')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">✨ Isolate Line Mode</button>
+        <button onclick="launchDemo('route_normal')" class="p-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-left font-bold text-white transition">🚆 Map Route (Normal)</button>
+        <button onclick="launchDemo('route_traffic')" class="p-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-left font-bold text-white transition">🚦 Map Route (Traffic)</button>
+        <button onclick="launchDemo('pathfinder')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">🧭 Pathfinder & Wagons</button>
+        <button onclick="launchDemo('train_station')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">🚉 Station Detail Sheet</button>
+        <button onclick="launchDemo('bus_stop')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">🚏 Bus Stop Sheet</button>
+        <button onclick="launchDemo('random_place')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">📍 Random Place Sheet</button>
+        <button onclick="launchDemo('search')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">🔍 Category Search</button>
+        <button onclick="launchDemo('schedule')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">📅 Train Schedule</button>
+        <button onclick="launchDemo('nfc')" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-left font-semibold text-slate-100 transition">💳 NFC Card Balance</button>
+        <button onclick="launchDemo('alarm')" class="p-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-left font-bold text-emerald-200 transition">⏰ Sleep Geofence Alarm</button>
+      </div>
+    </div>
+
+    <!-- Live Jetpack Compose State Inspector -->
+    <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+      <div class="flex items-center justify-between">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Compose UI State</span>
+        <span id="stateScreenBadge" class="text-[10px] font-mono bg-sky-500/15 text-sky-300 px-2 py-0.5 rounded">EXPLORE</span>
+      </div>
+      <pre id="composeStateDump" class="text-[10px] leading-relaxed text-slate-300 font-mono overflow-x-auto bg-slate-900/90 p-2 rounded-xl border border-slate-800 max-h-52"></pre>
+    </div>
+  </aside>
+
+  <script>
+    // ============================================================================
+    // 1. OPENFREEMAP VECTOR STYLE (CUSTOM GOOGLE MAPS DARK MODE PALETTE)
+    // ============================================================================
+    const OPENFREEMAP_GMAPS_DARK_STYLE = {
+      version: 8,
+      name: 'RouteIn Google Maps Dark (OpenFreeMap)',
+      sources: { openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' } },
+      glyphs: 'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+      layers: [
+        { id: 'background', type: 'background', paint: { 'background-color': '#1d2633' } },
+        { id: 'landcover', type: 'fill', source: 'openmaptiles', 'source-layer': 'landcover', filter: ['in', 'class', 'wood', 'grass', 'farmland', 'wetland'], paint: { 'fill-color': '#1e302e', 'fill-opacity': 0.75 } },
+        { id: 'park', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', paint: { 'fill-color': '#1f3632', 'fill-opacity': 0.85 } },
+        { id: 'landuse', type: 'fill', source: 'openmaptiles', 'source-layer': 'landuse', filter: ['in', 'class', 'residential', 'commercial', 'industrial', 'hospital', 'school'], paint: { 'fill-color': '#212b3a', 'fill-opacity': 0.65 } },
+        { id: 'water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water', paint: { 'fill-color': '#132238' } },
+        { id: 'waterway', type: 'line', source: 'openmaptiles', 'source-layer': 'waterway', paint: { 'line-color': '#132238', 'line-width': 2 } },
+        { id: 'building', type: 'fill', source: 'openmaptiles', 'source-layer': 'building', minzoom: 13, paint: { 'fill-color': '#243144', 'fill-outline-color': '#1c2636', 'fill-opacity': 0.85 } },
+        { id: 'road-minor', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 12, filter: ['in', 'class', 'minor', 'service', 'track'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#2a374b', 'line-width': ['interpolate', ['linear'], ['zoom'], 12, 0.7, 16, 4.5] } },
+        { id: 'road-sec', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['in', 'class', 'secondary', 'tertiary'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#32425a', 'line-width': ['interpolate', ['linear'], ['zoom'], 10, 0.9, 15, 5.5] } },
+        { id: 'road-pri', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['in', 'class', 'primary', 'trunk'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#3b4e6a', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 15, 7] } },
+        { id: 'road-mot', type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', filter: ['==', 'class', 'motorway'], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#496182', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.6, 15, 8.5] } },
+        { id: 'road-labels', type: 'symbol', source: 'openmaptiles', 'source-layer': 'transportation_name', minzoom: 13, layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10 }, paint: { 'text-color': '#94a3b8', 'text-halo-color': '#141c2b', 'text-halo-width': 1.5 } },
+        { id: 'poi-labels', type: 'symbol', source: 'openmaptiles', 'source-layer': 'poi', minzoom: 14.5, layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 10, 'text-max-width': 8 }, paint: { 'text-color': '#93c5fd', 'text-halo-color': '#0f172a', 'text-halo-width': 1.5 } },
+        { id: 'place-suburbs', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', minzoom: 11, filter: ['in', 'class', 'suburb', 'quarter', 'neighbourhood'], layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Regular'], 'text-size': 11, 'text-transform': 'uppercase' }, paint: { 'text-color': '#94a3b8', 'text-halo-color': '#141c2b', 'text-halo-width': 1.8 } },
+        { id: 'place-cities', type: 'symbol', source: 'openmaptiles', 'source-layer': 'place', filter: ['in', 'class', 'city', 'town'], layout: { 'text-field': ['coalesce', ['get', 'name:en'], ['get', 'name']], 'text-font': ['Noto Sans Bold'], 'text-size': ['interpolate', ['linear'], ['zoom'], 9, 12, 13, 16] }, paint: { 'text-color': '#e2e8f0', 'text-halo-color': '#0f172a', 'text-halo-width': 2 } }
+      ]
+    };
+
+    // ============================================================================
+    // 2. TRANSIT NETWORK DATASET ([lng, lat] everywhere)
+    // ============================================================================
+    const TRANSIT_ROUTES = [
+      { id: 'KRL-BOGOR', offsetIndex: -1, name: 'KRL Lin Bogor', endpoints: 'Jakarta Kota ↔ Bogor', hours: '04:00–23:50 • Rp 3.000+', shortCode: 'B', group: 'TRAIN', subType: 'KRL Commuter', color: '#EC2329', coords: [[106.8146,-6.1376],[106.8260,-6.1535],[106.8306,-6.1665],[106.8323,-6.1862],[106.8502,-6.2099],[106.8582,-6.2260],[106.8588,-6.2427],[106.8445,-6.2830],[106.8350,-6.3320],[106.8317,-6.3606],[106.8322,-6.3688],[106.8190,-6.4025],[106.7905,-6.5950]] },
+      { id: 'KRL-CIKARANG', offsetIndex: 0, name: 'KRL Lin Cikarang', endpoints: 'Kampung Bandan ↔ Cikarang', hours: '04:30–23:44 • Rp 3.000+', shortCode: 'C', group: 'TRAIN', subType: 'KRL Commuter', color: '#26BAED', coords: [[106.8108,-6.1856],[106.8166,-6.2008],[106.8230,-6.2024],[106.8365,-6.2065],[106.8502,-6.2099],[106.8703,-6.2152],[106.9995,-6.2362],[107.1455,-6.2555]] },
+      { id: 'KRL-RANGKAS', offsetIndex: 0, name: 'KRL Lin Rangkasbitung', endpoints: 'Tanah Abang ↔ Rangkasbitung', hours: '04:30–23:30 • Rp 3.000+', shortCode: 'R', group: 'TRAIN', subType: 'KRL Commuter', color: '#99CA3E', coords: [[106.8108,-6.1856],[106.7972,-6.2072],[106.7825,-6.2373],[106.6660,-6.3025],[106.2512,-6.3578]] },
+      { id: 'MRT-NS', offsetIndex: -1.2, name: 'MRT North–South Line', endpoints: 'Lebak Bulus ↔ Bundaran HI', hours: '05:00–23:30 • Every 5–10m', shortCode: 'M', group: 'TRAIN', subType: 'MRT Jakarta', color: '#0072BC', coords: [[106.7742,-6.2892],[106.7970,-6.2650],[106.8019,-6.2433],[106.7985,-6.2392],[106.8065,-6.2244],[106.8180,-6.2150],[106.8230,-6.2024],[106.8230,-6.1935]] },
+      { id: 'LRT-CB', offsetIndex: 1.2, name: 'LRT Cibubur Line', endpoints: 'Dukuh Atas ↔ Harjamukti', hours: '05:20–22:45 • Every 8–15m', shortCode: 'LRT', group: 'TRAIN', subType: 'LRT Jabodebek', color: '#E11D48', coords: [[106.8255,-6.2045],[106.8315,-6.2185],[106.8275,-6.2360],[106.8588,-6.2427],[106.8775,-6.2610],[106.8965,-6.3720]] },
+      { id: 'TJ-K1', offsetIndex: 0, name: 'Transjakarta Koridor 1', endpoints: 'Blok M ↔ Kota', hours: '24 Hours (AMARI M1) • Rp 3.500', shortCode: '1', group: 'BUS', subType: 'Transjakarta BRT', color: '#D02127', coords: [[106.8019,-6.2433],[106.7985,-6.2392],[106.8065,-6.2244],[106.8180,-6.2150],[106.8230,-6.2024],[106.8230,-6.1935],[106.8227,-6.1754],[106.8195,-6.1610],[106.8146,-6.1376]] },
+      { id: 'TJ-K6', offsetIndex: 1, name: 'Transjakarta Koridor 6B', endpoints: 'Ragunan ↔ Balai Kota', hours: '05:00–22:00 • Rp 3.500', shortCode: '6B', group: 'BUS', subType: 'Transjakarta BRT', color: '#2CA74A', coords: [[106.8198,-6.3056],[106.8290,-6.2590],[106.8325,-6.2295],[106.8180,-6.2150],[106.8230,-6.2024],[106.8230,-6.1935],[106.8227,-6.1754]] },
+      { id: 'TJ-K9', offsetIndex: -1, name: 'Transjakarta Koridor 9', endpoints: 'Pinang Ranti ↔ Pluit', hours: '24 Hours (AMARI M9) • Rp 3.500', shortCode: '9', group: 'BUS', subType: 'Transjakarta BRT', color: '#43A09A', coords: [[106.8868,-6.2902],[106.8588,-6.2427],[106.8275,-6.2360],[106.8180,-6.2150],[106.7905,-6.1765],[106.7895,-6.1155]] },
+      { id: 'TJ-K13', offsetIndex: 0.8, name: 'Transjakarta Koridor 13', endpoints: 'CBD Ciledug ↔ Tegal Mampang', hours: '24 Hours (AMARI M13) • Rp 3.500', shortCode: '13', group: 'BUS', subType: 'Transjakarta BRT', color: '#783378', coords: [[106.7095,-6.2355],[106.7625,-6.2385],[106.7985,-6.2392],[106.8260,-6.2405]] },
+      { id: 'METRO-1N', offsetIndex: 2, name: 'Metrotrans 1N', endpoints: 'Tanah Abang ↔ Blok M', hours: '05:00–22:00 • Rp 3.500', shortCode: '1N', group: 'BUS', subType: 'Metrotrans', color: '#E77721', coords: [[106.8108,-6.1856],[106.8230,-6.1935],[106.8230,-6.2024],[106.8180,-6.2150],[106.8065,-6.2244],[106.8019,-6.2433]] },
+      { id: 'MINI-D21', offsetIndex: 1, name: 'Transjakarta D21', endpoints: 'Universitas Indonesia ↔ Lebak Bulus', hours: '05:00–21:30 • Rp 3.500', shortCode: 'D21', group: 'BUS', subType: 'Minitrans / Non-BRT', color: '#38BDF8', coords: [[106.8317,-6.3606],[106.8300,-6.3380],[106.8050,-6.2925],[106.7742,-6.2892]] },
+      { id: 'VAN-JAK48A', offsetIndex: -2, name: 'Mikrotrans JAK.48A', endpoints: 'Stasiun Tebet ↔ Karet / Dukuh Atas', hours: '05:00–22:00 • Rp 0 (Min Rp5k)', shortCode: 'JAK.48A', group: 'VAN', subType: 'Mikrotrans Van', color: '#10B981', coords: [[106.8582,-6.2260],[106.8360,-6.2190],[106.8230,-6.2024],[106.8166,-6.2008]] },
+      { id: 'VAN-JAKUI', offsetIndex: 1, name: 'Mikrotrans Feeder UI', endpoints: 'Margonda ↔ Stasiun UI', hours: '05:00–22:00 • Rp 0 (Min Rp5k)', shortCode: 'JAK.UI', group: 'VAN', subType: 'Mikrotrans Van', color: '#14B8A6', coords: [[106.8342,-6.3735],[106.8322,-6.3688],[106.8317,-6.3606],[106.8286,-6.3646]] }
+    ];
+
+    const SHARED_CORRIDOR_BUNDLES = [
+      { id: 'bundle_sudirman', title: 'Jl. Jend. Sudirman – Dukuh Atas Corridor', coords: [106.8206, -6.2090], routeIds: ['MRT-NS', 'TJ-K1', 'TJ-K6', 'METRO-1N'] },
+      { id: 'bundle_cawang', title: 'Cawang – Tebet Rail & BRT Corridor', coords: [106.8585, -6.2345], routeIds: ['KRL-BOGOR', 'TJ-K9', 'LRT-CB'] },
+      { id: 'bundle_depok', title: 'Margonda – Universitas Indonesia Corridor', coords: [106.8320, -6.3645], routeIds: ['KRL-BOGOR', 'MINI-D21', 'VAN-JAKUI'] }
+    ];
+
+    const MAP_PLACES = [
+      { id: 'st_manggarai', name: 'Stasiun Manggarai', type: 'TRAIN_STATION', coords: [106.8502, -6.2099], lines: ['KRL-BOGOR', 'KRL-CIKARANG'], desc: 'Central KRL Interchange Hub (Bogor & Cikarang)', wagonGuide: { bestCars: [4, 5, 6], womenCars: [1, 12], tip: 'Board Gerbong 4, 5, or 6 for direct escalator access down to Peron 6/7 (Cikarang Line) and Pintu Timur.' } },
+      { id: 'st_sudirman', name: 'Stasiun Sudirman / Dukuh Atas', type: 'TRAIN_STATION', coords: [106.8230, -6.2024], lines: ['KRL-CIKARANG', 'MRT-NS', 'LRT-CB', 'TJ-K1', 'TJ-K6'], desc: '5-Mode Grand Transit Hub (KRL + MRT + LRT + TJ)', wagonGuide: { bestCars: [2, 3, 4], womenCars: [1, 12], tip: 'Board Gerbong 2, 3, or 4! Exits straight onto the covered Dukuh Atas Skybridge towards MRT & Transjakarta Koridor 1.' } },
+      { id: 'st_ui', name: 'Stasiun Universitas Indonesia', type: 'TRAIN_STATION', coords: [106.8317, -6.3606], lines: ['KRL-BOGOR', 'MINI-D21', 'VAN-JAKUI'], desc: 'KRL Bogor Line + Bus Feeder D21', wagonGuide: { bestCars: [5, 6, 7], womenCars: [1, 12], tip: 'Board Gerbong 5–7 to exit right beside the UI Yellow Bus shelter & Transjakarta D21 stop.' } },
+      { id: 'st_pocin', name: 'Stasiun Pondok Cina', type: 'TRAIN_STATION', coords: [106.8322, -6.3688], lines: ['KRL-BOGOR', 'VAN-JAKUI'], desc: 'KRL Bogor Line Station (Margonda)', wagonGuide: { bestCars: [6, 7, 8], womenCars: [1, 12], tip: 'Board Gerbong 6–8 for the fastest underpass gate toward Margonda Raya & Margo City.' } },
+      { id: 'st_tanahabang', name: 'Stasiun Tanah Abang', type: 'TRAIN_STATION', coords: [106.8108, -6.1856], lines: ['KRL-RANGKAS', 'KRL-CIKARANG', 'METRO-1N'], desc: 'KRL Rangkasbitung & Cikarang Hub', wagonGuide: { bestCars: [7, 8], womenCars: [1, 12], tip: 'Board Gerbong 7 or 8! Stops directly under the north JPO escalator to transfer to Peron 5/6.' } },
+      { id: 'st_bundaranhi_mrt', name: 'Stasiun MRT Bundaran HI', type: 'TRAIN_STATION', coords: [106.8230, -6.1935], lines: ['MRT-NS', 'TJ-K1', 'TJ-K6'], desc: 'Underground MRT Terminus + Covered Link to Halte HI', wagonGuide: { bestCars: [3, 4], womenCars: [1], tip: 'Board Car 3 or 4 on Ratangga MRT for direct escalator access to the Grand Indonesia tunnel.' } },
+      { id: 'halte_csw', name: 'Halte CSW / ASEAN Integrasi', type: 'BUS_STOP', coords: [106.7985, -6.2392], lines: ['TJ-K1', 'TJ-K13', 'MRT-NS'], desc: 'Elevated Corridor 13 + Corridor 1 Skybridge Hub', busInfo: { covered: true, arrivals: [{ code: '1', dest: 'Kota', freq: 'Every ~4 min' }, { code: '13', dest: 'Ciledug', freq: 'Every ~5 min' }] } },
+      { id: 'halte_hi', name: 'Halte Bundaran HI Astra', type: 'BUS_STOP', coords: [106.8232, -6.1948], lines: ['TJ-K1', 'TJ-K6', 'METRO-1N'], desc: 'Iconic 2-Level Transjakarta BRT & M1 AMARI Stop', busInfo: { covered: true, arrivals: [{ code: '1', dest: 'Blok M', freq: 'Every ~3 min' }, { code: '6B', dest: 'Ragunan', freq: 'Every ~6 min' }, { code: '1N', dest: 'Tanah Abang', freq: 'Every ~10 min' }] } },
+      { id: 'halte_benhil', name: 'Halte Bendungan Hilir', type: 'BUS_STOP', coords: [106.8180, -6.2150], lines: ['TJ-K1', 'TJ-K6', 'TJ-K9', 'METRO-1N'], desc: 'Major Corridor 1 & Corridor 9 Skybridge Interchange', busInfo: { covered: true, arrivals: [{ code: '1', dest: 'Kota', freq: 'Every ~3 min' }, { code: '9', dest: 'Pluit', freq: 'Every ~5 min' }] } },
+      { id: 'kost_pocin', name: 'Kost Margonda / Pondok Cina', type: 'POI', coords: [106.8348, -6.3738], lines: [], desc: 'Residential Pin • South Depok (Random Start Point)' },
+      { id: 'fasilkom_ui', name: 'Fasilkom UI Depok', type: 'POI', coords: [106.8286, -6.3646], lines: [], desc: 'Faculty of Computer Science • Campus Building' },
+      { id: 'gi_mall', name: 'Grand Indonesia Mall', type: 'POI', coords: [106.8196, -6.1952], lines: [], desc: 'Shopping Mall & Dining • Central Jakarta' },
+      { id: 'scbd_office', name: 'Pacific Place SCBD', type: 'POI', coords: [106.8096, -6.2242], lines: [], desc: 'Commercial Office & Dining • South Jakarta' },
+      // --- ROUTE INTERMEDIATE & KEY STOPS (Clickable in Active Route Mode!) ---
+      { id: 'st_lentengagung', routeOnly: true, name: 'Stasiun Lenteng Agung', type: 'TRAIN_STATION', coords: [106.8350, -6.3320], lines: ['KRL-BOGOR'], desc: 'KRL Bogor Line Station • South Jakarta', wagonGuide: { bestCars: [4, 5, 6], womenCars: [1, 12], tip: 'Board Gerbong 4–6 for the central skybridge exit toward Jl. Raya Lenteng Agung.' } },
+      { id: 'st_pasarminggu', routeOnly: true, name: 'Stasiun Pasar Minggu', type: 'TRAIN_STATION', coords: [106.8445, -6.2830], lines: ['KRL-BOGOR'], desc: 'KRL Bogor Line Major Commuter Station', wagonGuide: { bestCars: [5, 6], womenCars: [1, 12], tip: 'Board Gerbong 5–6 for fastest underpass access to Terminal Pasar Minggu.' } },
+      { id: 'st_cawang', routeOnly: true, name: 'Stasiun Cawang', type: 'TRAIN_STATION', coords: [106.8588, -6.2427], lines: ['KRL-BOGOR', 'TJ-K9', 'LRT-CB'], desc: 'KRL Bogor + LRT Cikoko + Transjakarta Koridor 9 Hub', wagonGuide: { bestCars: [3, 4, 5], womenCars: [1, 12], tip: 'Board Gerbong 3–5 to connect directly to Halte Cikoko & LRT Station.' } },
+      { id: 'st_tebet', routeOnly: true, name: 'Stasiun Tebet', type: 'TRAIN_STATION', coords: [106.8582, -6.2260], lines: ['KRL-BOGOR', 'VAN-JAK48A'], desc: 'KRL Bogor Line + Mikrotrans JAK.48A Hub', wagonGuide: { bestCars: [5, 6, 7], womenCars: [1, 12], tip: 'Board Gerbong 5–7 for direct access to the East Gate JakLingko shelter.' } },
+      { id: 'st_karet', routeOnly: true, name: 'Stasiun Karet', type: 'TRAIN_STATION', coords: [106.8365, -6.2065], lines: ['KRL-CIKARANG'], desc: 'KRL Cikarang Line Station', wagonGuide: { bestCars: [4, 5], womenCars: [1, 12], tip: 'Board Gerbong 4–5 for the shortest walk to the main station gate.' } },
+      { id: 'st_lebakbulus_mrt', routeOnly: true, name: 'Stasiun MRT Lebak Bulus Grab', type: 'TRAIN_STATION', coords: [106.7742, -6.2892], lines: ['MRT-NS', 'MINI-D21'], desc: 'Southern MRT Terminus + Transjakarta D21 Transfer Hub', wagonGuide: { bestCars: [2, 3], womenCars: [1], tip: 'Board Car 2–3 on MRT for direct skybridge escalator to Transjakarta Lebak Bulus.' } },
+      { id: 'st_blokm_mrt', routeOnly: true, name: 'Stasiun MRT Blok M BCA', type: 'TRAIN_STATION', coords: [106.8019, -6.2433], lines: ['MRT-NS', 'TJ-K1'], desc: 'Elevated MRT Hub linked to Blok M Plaza & Terminal', wagonGuide: { bestCars: [3, 4], womenCars: [1], tip: 'Board Car 3–4 for direct covered entrance into Blok M Plaza.' } },
+      { id: 'st_istora_mrt', routeOnly: true, name: 'Stasiun MRT Istora Mandiri', type: 'TRAIN_STATION', coords: [106.8065, -6.2244], lines: ['MRT-NS', 'TJ-K1'], desc: 'Underground MRT Station • GBK & SCBD Access', wagonGuide: { bestCars: [3, 4], womenCars: [1], tip: 'Board Car 3–4 for Exit B directly toward Pacific Place SCBD.' } },
+      { id: 'halte_ragunan', routeOnly: true, name: 'Halte Ragunan', type: 'BUS_STOP', coords: [106.8198, -6.3056], lines: ['TJ-K6'], desc: 'Transjakarta Koridor 6 & 6B Southern Terminus', busInfo: { covered: true, arrivals: [{ code: '6', dest: 'Galunggung', freq: 'Every ~5 min' }, { code: '6B', dest: 'Balai Kota', freq: 'Every ~6 min' }] } },
+      { id: 'halte_mampang', routeOnly: true, name: 'Halte Mampang Prapatan', type: 'BUS_STOP', coords: [106.8290, -6.2590], lines: ['TJ-K6'], desc: 'Transjakarta Koridor 6 & 6B Dedicated BRT Stop', busInfo: { covered: true, arrivals: [{ code: '6B', dest: 'Bundaran HI', freq: 'Every ~6 min' }, { code: '6', dest: 'Ragunan', freq: 'Every ~5 min' }] } },
+      { id: 'halte_kuningan', routeOnly: true, name: 'Halte Kuningan', type: 'BUS_STOP', coords: [106.8325, -6.2295], lines: ['TJ-K6', 'TJ-K9'], desc: 'Major Rasuna Said & Gatot Subroto Interchange', busInfo: { covered: true, arrivals: [{ code: '6B', dest: 'MH Thamrin', freq: 'Every ~6 min' }, { code: '9', dest: 'Pluit', freq: 'Every ~5 min' }] } },
+      { id: 'halte_lenteng', routeOnly: true, name: 'Halte Lenteng Agung (D21)', type: 'BUS_STOP', coords: [106.8300, -6.3380], lines: ['MINI-D21'], desc: 'Transjakarta Non-BRT D21 Stop', busInfo: { covered: false, arrivals: [{ code: 'D21', dest: 'Lebak Bulus', freq: 'Every ~10 min' }, { code: 'D21', dest: 'Universitas Indonesia', freq: 'Every ~10 min' }] } },
+      { id: 'halte_fatmawati', routeOnly: true, name: 'Halte Fatmawati Indomaret', type: 'BUS_STOP', coords: [106.8050, -6.2925], lines: ['MINI-D21', 'MRT-NS'], desc: 'Transjakarta D21 + MRT Fatmawati Interchange', busInfo: { covered: true, arrivals: [{ code: 'D21', dest: 'Lebak Bulus', freq: 'Every ~10 min' }] } }
+    ];
+
+    const SCHEDULE_CATEGORIES = {
+      KRL: {
+        label: 'KRL',
+        icon: '🚆',
+        lines: [
+          { id: 'KRL-BOGOR', label: 'Lin Bogor', color: '#EC2329' },
+          { id: 'KRL-CIKARANG', label: 'Lin Cikarang', color: '#26BAED' },
+          { id: 'KRL-RANGKAS', label: 'Lin Rangkas', color: '#99CA3E' },
+          { id: 'KRL-TANGERANG', label: 'Lin Tangerang', color: '#C25F28' }
+        ]
+      },
+      MRT: {
+        label: 'MRT',
+        icon: '🚇',
+        lines: [
+          { id: 'MRT-NS', label: 'North–South Line', color: '#0072BC' }
+        ]
+      },
+      LRT: {
+        label: 'LRT',
+        icon: '🚝',
+        lines: [
+          { id: 'LRT-CB', label: 'Cibubur Line', color: '#E11D48' },
+          { id: 'LRT-BK', label: 'Bekasi Line', color: '#10B981' }
+        ]
+      }
+    };
+
+    const TRAIN_SCHEDULES = [
+      { trainNo: 'KA 1182', category: 'KRL', lineId: 'KRL-BOGOR', lineName: 'Lin Bogor', color: '#EC2329', stationId: 'st_ui', stationName: 'St. Universitas Indonesia', dest: 'Jakarta Kota', dep: '07:48', platform: 'Peron 1', status: 'On Time', isLast: false },
+      { trainNo: 'KA 1184', category: 'KRL', lineId: 'KRL-BOGOR', lineName: 'Lin Bogor', color: '#EC2329', stationId: 'st_manggarai', stationName: 'St. Manggarai', dest: 'Jakarta Kota', dep: '07:54', platform: 'Peron 10', status: 'On Time', isLast: false },
+      { trainNo: 'KA 1191', category: 'KRL', lineId: 'KRL-BOGOR', lineName: 'Lin Bogor', color: '#EC2329', stationId: 'st_manggarai', stationName: 'St. Manggarai', dest: 'Bogor', dep: '08:02', platform: 'Peron 12', status: '2 min delay', isLast: false },
+      { trainNo: 'KA 5044', category: 'KRL', lineId: 'KRL-CIKARANG', lineName: 'Lin Cikarang', color: '#26BAED', stationId: 'st_sudirman', stationName: 'St. Sudirman / BNI', dest: 'Bekasi / Cikarang', dep: '07:55', platform: 'Peron 2', status: 'On Time', isLast: false },
+      { trainNo: 'KA 5048', category: 'KRL', lineId: 'KRL-CIKARANG', lineName: 'Lin Cikarang', color: '#26BAED', stationId: 'st_manggarai', stationName: 'St. Manggarai', dest: 'Tanah Abang – Kp. Bandan', dep: '08:04', platform: 'Peron 6', status: 'On Time', isLast: false },
+      { trainNo: 'KA 1642', category: 'KRL', lineId: 'KRL-RANGKAS', lineName: 'Lin Rangkasbitung', color: '#99CA3E', stationId: 'st_tanahabang', stationName: 'St. Tanah Abang', dest: 'Serpong / Rangkasbitung', dep: '07:58', platform: 'Peron 5', status: 'On Time', isLast: false },
+      { trainNo: 'KA 1916', category: 'KRL', lineId: 'KRL-TANGERANG', lineName: 'Lin Tangerang', color: '#C25F28', stationId: 'st_tanahabang', stationName: 'St. Duri / Tanah Abang', dest: 'Tangerang', dep: '08:06', platform: 'Peron 3', status: 'On Time', isLast: false },
+      { trainNo: 'MRT-14', category: 'MRT', lineId: 'MRT-NS', lineName: 'MRT North–South', color: '#0072BC', stationId: 'st_bundaranhi_mrt', stationName: 'St. MRT Bundaran HI', dest: 'Lebak Bulus Grab', dep: '07:45', platform: 'Track 1', status: 'Every 5m', isLast: false },
+      { trainNo: 'MRT-16', category: 'MRT', lineId: 'MRT-NS', lineName: 'MRT North–South', color: '#0072BC', stationId: 'st_sudirman', stationName: 'St. Sudirman / BNI', dest: 'Bundaran HI', dep: '07:49', platform: 'Track 2', status: 'Every 5m', isLast: false },
+      { trainNo: 'LRT-208', category: 'LRT', lineId: 'LRT-CB', lineName: 'LRT Cibubur Line', color: '#E11D48', stationId: 'st_sudirman', stationName: 'St. Dukuh Atas LRT', dest: 'Harjamukti (Cibubur)', dep: '07:56', platform: 'Peron 1', status: 'On Time', isLast: false },
+      { trainNo: 'LRT-312', category: 'LRT', lineId: 'LRT-BK', lineName: 'LRT Bekasi Line', color: '#10B981', stationId: 'st_sudirman', stationName: 'St. Dukuh Atas LRT', dest: 'Jatimulya (Bekasi)', dep: '08:01', platform: 'Peron 2', status: 'On Time', isLast: false },
+      { trainNo: 'KA 1460', category: 'KRL', lineId: 'KRL-BOGOR', lineName: 'Lin Bogor', color: '#EC2329', stationId: 'st_manggarai', stationName: 'St. Manggarai', dest: 'Bogor (LAST TRAIN)', dep: '23:50', platform: 'Peron 12', status: 'Last Train', isLast: true }
+    ];
+
+    function getRecommendedRoutes() {
+      const jamOn = appState.simulateAccessTrafficJam;
+      const nightOn = appState.nightAmariModeEnabled;
+      const rainOn = appState.rainModeEnabled;
+      const rev = appState.routeReversed;
+
+      const baseRoutes = [
+        {
+          id: 'ROUTE_MULTI_OPTIMAL',
+          categories: ['⚡ Fastest', '💰 Cheapest (Rp 6.500)'],
+          note: jamOn ? 'Rerouted access via St. UI to avoid Jl. Margonda severe jam' : 'Fastest multi-modal KRL + Transjakarta path',
+          duration: nightOn ? '49 min' : (jamOn ? '44 min' : '38 min'),
+          shortDur: nightOn ? '49m' : (jamOn ? '44m' : '38m'),
+          fare: 'Rp 6.500',
+          crowd: 'Moderate (62%)',
+          usedLineIds: ['VAN-JAKUI', 'KRL-BOGOR', 'KRL-CIKARANG', 'TJ-K1'],
+          bubbleCoord: [106.8540, -6.2550],
+          firstMilePath: jamOn ? [[106.8348,-6.3738],[106.8344,-6.3690],[106.8330,-6.3645],[106.8317,-6.3606]] : [[106.8348,-6.3738],[106.8336,-6.3712],[106.8322,-6.3688]],
+          lastMilePath: [[106.8232,-6.1948],[106.8214,-6.1950],[106.8196,-6.1952]],
+          transitSegments: [
+            { lineId: 'KRL-BOGOR', color: '#EC2329', coords: jamOn ? [[106.8317,-6.3606],[106.8350,-6.3320],[106.8445,-6.2830],[106.8588,-6.2427],[106.8582,-6.2260],[106.8502,-6.2099]] : [[106.8322,-6.3688],[106.8317,-6.3606],[106.8350,-6.3320],[106.8445,-6.2830],[106.8588,-6.2427],[106.8582,-6.2260],[106.8502,-6.2099]] },
+            { lineId: 'KRL-CIKARANG', color: '#26BAED', coords: [[106.8502,-6.2099],[106.8365,-6.2065],[106.8230,-6.2024]] },
+            { lineId: 'TJ-K1', color: '#D02127', coords: [[106.8230,-6.2024],[106.8230,-6.1982],[106.8232,-6.1948]] }
+          ],
+          trafficDensitySegments: [
+            { coords: [[106.8348,-6.3738],[106.8330,-6.3645]], color: '#f97316' },
+            { coords: [[106.8330,-6.3645],[106.8317,-6.3606]], color: '#38bdf8' },
+            { coords: [[106.8317,-6.3606],[106.8350,-6.3320],[106.8445,-6.2830],[106.8588,-6.2427],[106.8582,-6.2260],[106.8502,-6.2099]], color: '#38bdf8' },
+            { coords: [[106.8502,-6.2099],[106.8365,-6.2065],[106.8230,-6.2024]], color: '#38bdf8' },
+            { coords: [[106.8230,-6.2024],[106.8230,-6.1982]], color: '#ef4444' },
+            { coords: [[106.8230,-6.1982],[106.8232,-6.1948]], color: '#f97316' },
+            { coords: [[106.8232,-6.1948],[106.8196,-6.1952]], color: '#38bdf8' }
+          ],
+          keyStops: [
+            { placeId: jamOn ? 'st_ui' : 'st_pocin', role: 'START', name: jamOn ? 'Stasiun UI' : 'St. Pondok Cina', coords: jamOn ? [106.8317,-6.3606] : [106.8322,-6.3688], badgeColor: '#EC2329' },
+            { placeId: 'st_manggarai', role: 'TRANSIT', name: 'St. Manggarai', coords: [106.8502,-6.2099], badgeColor: '#26BAED' },
+            { placeId: 'st_sudirman', role: 'TRANSIT', name: 'Dukuh Atas BNI', coords: [106.8230,-6.2024], badgeColor: '#D02127' },
+            { placeId: 'halte_hi', role: 'END', name: 'Halte Bundaran HI', coords: [106.8232,-6.1948], badgeColor: '#D02127' }
+          ],
+          midStops: [
+            { placeId: 'st_lentengagung', coords: [106.8350,-6.3320] },
+            { placeId: 'st_pasarminggu', coords: [106.8445,-6.2830] },
+            { placeId: 'st_cawang', coords: [106.8588,-6.2427] },
+            { placeId: 'st_tebet', coords: [106.8582,-6.2260] },
+            { placeId: 'st_karet', coords: [106.8365,-6.2065] }
+          ],
+          wagonInfo: { station: 'St. Manggarai & Sudirman', bestCars: [4, 5, 6], womenCars: [1, 12], tip: 'Board Gerbong 4–6 for the fastest escalator transfer at Manggarai toward Cikarang Line & Dukuh Atas Skybridge.' },
+          steps: [
+            { badge: jamOn ? 'JAK.UI' : 'Walk', color: jamOn ? '#14B8A6' : '#64748b', text: jamOn ? 'Mikrotrans Access ↔ Stasiun UI (Bypasses Margonda Jam)' : 'Walk 450m ↔ Stasiun Pondok Cina' },
+            { badge: 'Lin Bogor', color: '#EC2329', text: 'KRL Train (UI ↔ Stasiun Manggarai)' },
+            { badge: 'Lin Cikarang', color: '#26BAED', text: 'KRL Train (Stasiun Manggarai ↔ Dukuh Atas BNI)' },
+            { badge: nightOn ? 'AMARI M1' : 'Koridor 1', color: '#D02127', text: 'Transjakarta Bus (Dukuh Atas ↔ Halte Bundaran HI)' }
+          ]
+        },
+        {
+          id: 'ROUTE_LEAST_TRANSIT',
+          categories: ['🔄 Least-Transit (1 Transfer)', ...(rainOn ? ['☂️ Rain-Proof'] : [])],
+          note: 'Direct Bus D21 ↔ Lebak Bulus ↔ MRT North–South',
+          duration: '52 min',
+          shortDur: '52m',
+          fare: 'Rp 5.000',
+          crowd: 'Moderate (54%)',
+          usedLineIds: ['MINI-D21', 'MRT-NS'],
+          bubbleCoord: [106.8050, -6.2925],
+          firstMilePath: [[106.8348,-6.3738],[106.8330,-6.3650],[106.8317,-6.3606]],
+          lastMilePath: [[106.8230,-6.1935],[106.8210,-6.1945],[106.8196,-6.1952]],
+          transitSegments: [
+            { lineId: 'MINI-D21', color: '#38BDF8', coords: [[106.8317,-6.3606],[106.8300,-6.3380],[106.8050,-6.2925],[106.7742,-6.2892]] },
+            { lineId: 'MRT-NS', color: '#0072BC', coords: [[106.7742,-6.2892],[106.7970,-6.2650],[106.8019,-6.2433],[106.7985,-6.2392],[106.8065,-6.2244],[106.8180,-6.2150],[106.8230,-6.2024],[106.8230,-6.1935]] }
+          ],
+          trafficDensitySegments: [
+            { coords: [[106.8348,-6.3738],[106.8317,-6.3606]], color: '#f97316' },
+            { coords: [[106.8317,-6.3606],[106.8300,-6.3380]], color: '#ef4444' },
+            { coords: [[106.8300,-6.3380],[106.8050,-6.2925],[106.7742,-6.2892]], color: '#f97316' },
+            { coords: [[106.7742,-6.2892],[106.7970,-6.2650],[106.8019,-6.2433],[106.7985,-6.2392],[106.8065,-6.2244],[106.8180,-6.2150],[106.8230,-6.2024],[106.8230,-6.1935]], color: '#38bdf8' },
+            { coords: [[106.8230,-6.1935],[106.8196,-6.1952]], color: '#38bdf8' }
+          ],
+          keyStops: [
+            { placeId: 'st_ui', role: 'START', name: 'Halte UI', coords: [106.8317,-6.3606], badgeColor: '#38BDF8' },
+            { placeId: 'st_lebakbulus_mrt', role: 'TRANSIT', name: 'Lebak Bulus MRT', coords: [106.7742,-6.2892], badgeColor: '#0072BC' },
+            { placeId: 'st_bundaranhi_mrt', role: 'END', name: 'MRT Bundaran HI', coords: [106.8230,-6.1935], badgeColor: '#0072BC' }
+          ],
+          midStops: [
+            { placeId: 'halte_lenteng', coords: [106.8300,-6.3380] },
+            { placeId: 'halte_fatmawati', coords: [106.8050,-6.2925] },
+            { placeId: 'st_blokm_mrt', coords: [106.8019,-6.2433] },
+            { placeId: 'halte_csw', coords: [106.7985,-6.2392] },
+            { placeId: 'st_istora_mrt', coords: [106.8065,-6.2244] },
+            { placeId: 'halte_benhil', coords: [106.8180,-6.2150] }
+          ],
+          wagonInfo: { station: 'MRT Bundaran HI', bestCars: [3, 4], womenCars: [1], tip: 'Board Car 3–4 on Ratangga MRT for direct underground exit towards Grand Indonesia.' },
+          steps: [
+            { badge: 'Bus D21', color: '#38BDF8', text: 'Transjakarta D21 (Halte UI ↔ Lebak Bulus Grab)' },
+            { badge: 'MRT N–S', color: '#0072BC', text: 'MRT Jakarta (Lebak Bulus ↔ Stasiun Bundaran HI)' }
+          ]
+        },
+        {
+          id: 'ROUTE_LESS_CROWDED',
+          categories: ['🧘 Less-Crowded'],
+          note: 'Avoids Manggarai rush via Ragunan & Koridor 6B',
+          duration: '55 min',
+          shortDur: '55m',
+          fare: 'Rp 7.000',
+          crowd: 'Low (28%)',
+          usedLineIds: ['TJ-K6'],
+          bubbleCoord: [106.8290, -6.2590],
+          firstMilePath: [[106.8348,-6.3738],[106.8260,-6.3380],[106.8198,-6.3056]],
+          lastMilePath: [[106.8232,-6.1948],[106.8196,-6.1952]],
+          transitSegments: [
+            { lineId: 'TJ-K6', color: '#2CA74A', coords: [[106.8198,-6.3056],[106.8290,-6.2590],[106.8325,-6.2295],[106.8180,-6.2150],[106.8230,-6.2024],[106.8232,-6.1948]] }
+          ],
+          trafficDensitySegments: [
+            { coords: [[106.8348,-6.3738],[106.8198,-6.3056]], color: '#38bdf8' },
+            { coords: [[106.8198,-6.3056],[106.8290,-6.2590]], color: '#f97316' },
+            { coords: [[106.8290,-6.2590],[106.8325,-6.2295]], color: '#ef4444' },
+            { coords: [[106.8325,-6.2295],[106.8180,-6.2150],[106.8230,-6.2024],[106.8232,-6.1948]], color: '#38bdf8' },
+            { coords: [[106.8232,-6.1948],[106.8196,-6.1952]], color: '#38bdf8' }
+          ],
+          keyStops: [
+            { placeId: 'halte_ragunan', role: 'START', name: 'Halte Ragunan', coords: [106.8198,-6.3056], badgeColor: '#2CA74A' },
+            { placeId: 'halte_hi', role: 'END', name: 'Halte Bundaran HI', coords: [106.8232,-6.1948], badgeColor: '#2CA74A' }
+          ],
+          midStops: [
+            { placeId: 'halte_mampang', coords: [106.8290,-6.2590] },
+            { placeId: 'halte_kuningan', coords: [106.8325,-6.2295] },
+            { placeId: 'halte_benhil', coords: [106.8180,-6.2150] },
+            { placeId: 'st_sudirman', coords: [106.8230,-6.2024] }
+          ],
+          wagonInfo: null,
+          steps: [
+            { badge: 'Access', color: '#14B8A6', text: 'Fastest access via Mikrotrans ↔ Halte Ragunan' },
+            { badge: 'Koridor 6B', color: '#2CA74A', text: 'Direct Transjakarta 6B (Ragunan ↔ Halte Bundaran HI)' }
+          ]
+        }
+      ];
+
+      if (!rev) return baseRoutes;
+
+      // Dynamically reverse route direction when Start & Destination are swapped!
+      return baseRoutes.map(r => ({
+        ...r,
+        firstMilePath: [...r.lastMilePath].reverse(),
+        lastMilePath: [...r.firstMilePath].reverse(),
+        transitSegments: [...r.transitSegments].reverse().map(s => ({ ...s, coords: [...s.coords].reverse() })),
+        trafficDensitySegments: [...r.trafficDensitySegments].reverse().map(s => ({ ...s, coords: [...s.coords].reverse() })),
+        keyStops: [...r.keyStops].reverse().map(st => ({
+          ...st,
+          role: st.role === 'START' ? 'END' : (st.role === 'END' ? 'START' : st.role)
+        })),
+        midStops: [...r.midStops].reverse(),
+        steps: [...r.steps].reverse()
+      }));
+    }
+
+    // ============================================================================
+    // 3. APPLICATION STATE (RouteIn)
+    // ============================================================================
+    const appState = {
+      appName: 'RouteIn',
+      activeTab: 'EXPLORE',
+      dedicatedScreen: null,
+      routeViewActive: false,
+      routeReversed: false,
+      routeTrafficDensityMode: false,
+      selectedRouteId: 'ROUTE_MULTI_OPTIMAL',
+      provinceRegion: 'jabodetabek',
+      zoomLevel: 12,
+      parallelOffsetPx: 4.5,
+      focusedItemId: null,
+      activePlaceDetailId: null,
+      searchCategoryFilter: 'ALL',
+      scheduleCategoryFilter: 'ALL',
+      scheduleLineFilter: 'ALL',
+      simulateAccessTrafficJam: true,
+      rainModeEnabled: false,
+      nightAmariModeEnabled: false,
+      offlineDeadZoneMode: false,
+      nfcCard: { cardName: 'JakLingko • Mandiri e-Money', balanceIdr: 14500 },
+      groupVisibility: { TRAIN: true, BUS: true, VAN: true, POI: true },
+      alarm: { enabled: true, placeId: 'st_manggarai', radiusMeters: 750, mode: 'BOTH', volumePercent: 90, tone: 'krl_chime', overrideDndAndSilent: true, isRinging: false }
+    };
+
+    const BOUNDS_JABO = [[106.10, -6.68], [107.25, -6.04]];
+    const BOUNDS_YOGYA = [[110.15, -7.95], [110.95, -7.50]];
+
+    // ============================================================================
+    // 4. UNIFIED DUAL-DRIVER MAP ADAPTER (MapLibre OpenFreeMap + Android content:// Auto-Rescue!)
+    // ============================================================================
+    let mapDriver = null;
+    let vehicleHandles = [];
+    let audioCtx = null;
+    let alarmInterval = null;
+
+    function bootMapEngine() {
+      const isLocalAndroidSandbox = window.location.protocol === 'content:';
+      // On Android local content:// file viewer, Chrome blocks MapLibre Blob Workers from fetching cross-origin tiles.
+      // We still test MapLibre first on normal http/https/file, and use a 2.5s watchdog everywhere!
+      if (isLocalAndroidSandbox) {
+        initLeafletFallbackDriver('AUTO_RESCUE (Android content:// blocks WebGL Workers)');
+        return;
+      }
+
+      let resolved = false;
+      const watchdog = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          try { if (mlMap) mlMap.remove(); } catch (e) {}
+          document.getElementById('map').innerHTML = '';
+          initLeafletFallbackDriver('AUTO_RESCUE (OpenFreeMap Vector Timeout)');
+        }
+      }, 3200);
+
+      let mlMap;
+      try {
+        mlMap = new maplibregl.Map({
+          container: 'map',
+          style: OPENFREEMAP_GMAPS_DARK_STYLE,
+          center: [106.8260, -6.2250],
+          zoom: 12,
+          minZoom: 10,
+          maxZoom: 17.5,
+          maxBounds: BOUNDS_JABO,
+          attributionControl: false
+        });
+
+        mlMap.on('error', () => {
+          if (!resolved) {
+            resolved = true;
+            clearTimeout(watchdog);
+            try { mlMap.remove(); } catch (e) {}
+            document.getElementById('map').innerHTML = '';
+            initLeafletFallbackDriver('AUTO_RESCUE (Vector Fetch Blocked)');
+          }
+        });
+
+        mlMap.on('load', () => {
+          if (resolved) return;
+          resolved = true;
+          clearTimeout(watchdog);
+          initMapLibreDriver(mlMap);
+        });
+      } catch (e) {
+        resolved = true;
+        clearTimeout(watchdog);
+        initLeafletFallbackDriver('AUTO_RESCUE (WebGL Unavailable)');
+      }
+    }
+
+    // --- DRIVER A: MAPLIBRE GL + OPENFREEMAP VECTOR ---
+    function initMapLibreDriver(mlMap) {
+      
+      updateEngineBadges('OpenFreeMap Vector (Live)', 'text-emerald-400');
+
+      const emptyFC = { type: 'FeatureCollection', features: [] };
+      mlMap.addSource('transit-network', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'transit-casing', type: 'line', source: 'transit-network', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b1120', 'line-width': ['+', ['get', 'width'], 2.4], 'line-offset': ['get', 'offsetPx'], 'line-opacity': ['*', ['get', 'opacity'], 0.85] } });
+      mlMap.addLayer({ id: 'transit-lines', type: 'line', source: 'transit-network', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': ['get', 'width'], 'line-offset': ['get', 'offsetPx'], 'line-opacity': ['get', 'opacity'] } });
+      mlMap.on('click', 'transit-lines', (e) => {
+        if (appState.routeViewActive) return;
+        const p = e.features[0]?.properties;
+        if (p) focusOnRouteById(p.id);
+      });
+
+      mlMap.addSource('global-traffic', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'global-traffic-layer', type: 'line', source: 'global-traffic', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6.5, 'line-opacity': 0.72 } });
+
+      mlMap.addSource('alt-routes', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'alt-routes-casing', type: 'line', source: 'alt-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b1120', 'line-width': 8, 'line-opacity': 0.5 } });
+      mlMap.addLayer({ id: 'alt-routes-lines', type: 'line', source: 'alt-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#64748b', 'line-width': 5, 'line-opacity': 0.65 } });
+      mlMap.addLayer({ id: 'alt-routes-hit', type: 'line', source: 'alt-routes', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-width': 26, 'line-opacity': 0.01 } });
+      const handleAltClick = (e) => { const rid = e.features[0]?.properties?.routeId; if (rid) switchActiveRouteOnMap(rid); };
+      mlMap.on('click', 'alt-routes-hit', handleAltClick);
+      mlMap.on('click', 'alt-routes-lines', handleAltClick);
+      mlMap.on('mouseenter', 'alt-routes-hit', () => { mlMap.getCanvas().style.cursor = 'pointer'; });
+      mlMap.on('mouseleave', 'alt-routes-hit', () => { mlMap.getCanvas().style.cursor = ''; });
+
+      mlMap.addSource('access-paths', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'access-paths-casing', type: 'line', source: 'access-paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#0b1120', 'line-width': 8.5, 'line-opacity': 0.95 } });
+      mlMap.addLayer({ id: 'access-paths-line', type: 'line', source: 'access-paths', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 4.8, 'line-opacity': 1.0 } });
+
+      mlMap.addSource('active-route', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'active-route-casing', type: 'line', source: 'active-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#090e1a', 'line-width': 10, 'line-opacity': 0.95 } });
+      mlMap.addLayer({ id: 'active-route-line', type: 'line', source: 'active-route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['get', 'color'], 'line-width': 6, 'line-opacity': 1.0 } });
+
+      mlMap.addSource('alarm-geofence', { type: 'geojson', data: emptyFC });
+      mlMap.addLayer({ id: 'alarm-geofence-fill', type: 'fill', source: 'alarm-geofence', paint: { 'fill-color': '#10B981', 'fill-opacity': 0.14 } });
+      mlMap.addLayer({ id: 'alarm-geofence-border', type: 'line', source: 'alarm-geofence', paint: { 'line-color': '#10B981', 'line-width': 2, 'line-dasharray': [3, 2] } });
+
+      let dynamicMarkers = [];
+      mlMap.on('zoomend', () => {
+        appState.zoomLevel = Math.round(mlMap.getZoom() * 10) / 10;
+        renderMarkersAndVehicles();
+        updateComposeStateInspector();
+      });
+
+      mapDriver = {
+        getZoom: () => mlMap.getZoom(),
+        flyTo: (lngLat, zoom) => mlMap.flyTo({ center: lngLat, zoom, duration: 600 }),
+        setMaxBounds: (b) => mlMap.setMaxBounds(b),
+        fitBounds: (coords) => {
+          const b = new maplibregl.LngLatBounds();
+          coords.forEach(c => b.extend(c));
+          mlMap.fitBounds(b, { padding: { top: 115, bottom: 205, left: 45, right: 65 }, duration: 700 });
+        },
+        setBaseNetwork: (items) => {
+          mlMap.getSource('transit-network').setData({
+            type: 'FeatureCollection',
+            features: items.map(it => ({ type: 'Feature', properties: it.props, geometry: { type: 'LineString', coordinates: it.coords } }))
+          });
+        },
+        setGlobalTraffic: (segs) => {
+          mlMap.getSource('global-traffic').setData({
+            type: 'FeatureCollection',
+            features: segs.map(s => ({ type: 'Feature', properties: { color: s.color }, geometry: { type: 'LineString', coordinates: s.coords } }))
+          });
+        },
+        setRoutePolylines: (altSegs, accessSegs, activeSegs) => {
+          mlMap.getSource('alt-routes').setData({ type: 'FeatureCollection', features: altSegs.map(s => ({ type: 'Feature', properties: { routeId: s.routeId }, geometry: { type: 'LineString', coordinates: s.coords } })) });
+          mlMap.getSource('access-paths').setData({ type: 'FeatureCollection', features: accessSegs.map(s => ({ type: 'Feature', properties: { color: s.color }, geometry: { type: 'LineString', coordinates: s.coords } })) });
+          mlMap.getSource('active-route').setData({ type: 'FeatureCollection', features: activeSegs.map(s => ({ type: 'Feature', properties: { color: s.color }, geometry: { type: 'LineString', coordinates: s.coords } })) });
+        },
+        setAlarmCircle: (lngLat, radiusMeters) => {
+          if (!lngLat) { mlMap.getSource('alarm-geofence').setData(emptyFC); return; }
+          const coords = [], earthR = 6371000, latRad = lngLat[1] * Math.PI / 180;
+          for (let i = 0; i <= 48; i++) {
+            const a = (i / 48) * 2 * Math.PI;
+            coords.push([lngLat[0] + (radiusMeters * Math.sin(a) / (earthR * Math.cos(latRad))) * (180 / Math.PI), lngLat[1] + (radiusMeters * Math.cos(a) / earthR) * (180 / Math.PI)]);
+          }
+          mlMap.getSource('alarm-geofence').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] } }] });
+        },
+        clearDynamicMarkers: () => { dynamicMarkers.forEach(m => m.remove()); dynamicMarkers = []; },
+        addDomMarker: (lngLat, html, anchor, onClick) => {
+          const el = document.createElement('div');
+          el.innerHTML = html;
+          const node = el.firstElementChild;
+          if (onClick) node.onclick = (ev) => { ev.stopPropagation(); onClick(); };
+          const offset = anchor === 'bottom' ? [0, -6] : (anchor === 'top' ? [0, 6] : [0, 0]);
+          const m = new maplibregl.Marker({ element: node, anchor: anchor || 'center', offset }).setLngLat(lngLat).addTo(mlMap);
+          dynamicMarkers.push(m);
+          return m;
+        },
+        createVehicleMarker: (lngLat, badge, color) => {
+          const el = document.createElement('div');
+          el.className = 'vehicle-pill';
+          el.style.background = color;
+          el.textContent = badge;
+          const m = new maplibregl.Marker({ element: el, anchor: 'center' }).setLngLat(lngLat).addTo(mlMap);
+          return {
+            setPos: (ll) => m.setLngLat(ll),
+            setVis: (show, opacity) => { el.style.display = show ? 'inline-flex' : 'none'; el.style.opacity = String(opacity); }
+          };
+        }
+      };
+
+      onMapDriverReady();
+    }
+
+    // --- DRIVER B: ZERO-WORKER FALLBACK (100% COMPATIBLE WITH ANDROID content:// SANDBOX!) ---
+    function initLeafletFallbackDriver(reasonText) {
+      
+      updateEngineBadges('Esri Street Dark (Zero-Key, content:// Safe)', 'text-emerald-400');
+
+      const toLatLng = (c) => [c[1], c[0]];
+      const toLatLngs = (arr) => arr.map(toLatLng);
+      const toLBounds = (b) => L.latLngBounds(toLatLng(b[0]), toLatLng(b[1]));
+
+      const lMap = L.map('map', {
+        center: [-6.2250, 106.8260],
+        zoom: 12,
+        minZoom: 10,
+        maxZoom: 17,
+        maxBounds: toLBounds(BOUNDS_JABO),
+        maxBoundsViscosity: 0.92,
+        zoomControl: false
+      });
+
+      // ZERO API KEY, ZERO 403, ZERO WATERMARK: Esri World Street Map styled in Google Maps Dark Mode!
+      const primaryTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+        maxZoom: 19,
+        className: 'gmaps-dark-street'
+      });
+      let fbDone = false;
+      primaryTiles.on('tileerror', () => {
+        if (!fbDone) {
+          fbDone = true;
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16,
+            className: 'gmaps-dark-canvas'
+          }).addTo(lMap);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 16,
+            className: 'gmaps-dark-canvas'
+          }).addTo(lMap);
+        }
+      });
+      primaryTiles.addTo(lMap);
+
+      const gTraffic = L.layerGroup().addTo(lMap);
+      const gBase = L.layerGroup().addTo(lMap);
+      const gAlts = L.layerGroup().addTo(lMap);
+      const gAccess = L.layerGroup().addTo(lMap);
+      const gActive = L.layerGroup().addTo(lMap);
+      const gAlarm = L.layerGroup().addTo(lMap);
+      const gMarkers = L.layerGroup().addTo(lMap);
+      const gVehicles = L.layerGroup().addTo(lMap);
+
+      function offsetCoordsByPixels(lngLatCoords, offsetPx) {
+        if (!offsetPx || offsetPx === 0) return toLatLngs(lngLatCoords);
+        const pts = lngLatCoords.map(c => lMap.latLngToLayerPoint(L.latLng(c[1], c[0])));
+        const shifted = pts.map((p, i) => {
+          let nx = 0, ny = 0;
+          if (i > 0) {
+            const dx = p.x - pts[i - 1].x, dy = p.y - pts[i - 1].y;
+            const len = Math.hypot(dx, dy) || 1;
+            nx += -dy / len; ny += dx / len;
+          }
+          if (i < pts.length - 1) {
+            const dx = pts[i + 1].x - p.x, dy = pts[i + 1].y - p.y;
+            const len = Math.hypot(dx, dy) || 1;
+            nx += -dy / len; ny += dx / len;
+          }
+          const nLen = Math.hypot(nx, ny) || 1;
+          return L.point(p.x + (nx / nLen) * offsetPx, p.y + (ny / nLen) * offsetPx);
+        });
+        return shifted.map(pt => {
+          const ll = lMap.layerPointToLatLng(pt);
+          return [ll.lat, ll.lng];
+        });
+      }
+
+      lMap.on('zoomend', () => {
+        appState.zoomLevel = lMap.getZoom();
+        renderAllMapContent();
+        updateComposeStateInspector();
+      });
+
+      mapDriver = {
+        getZoom: () => lMap.getZoom(),
+        flyTo: (lngLat, zoom) => lMap.flyTo(toLatLng(lngLat), zoom, { duration: 0.6 }),
+        setMaxBounds: (b) => lMap.setMaxBounds(toLBounds(b)),
+        fitBounds: (coords) => {
+          const b = L.latLngBounds(toLatLngs(coords));
+          lMap.fitBounds(b, { paddingTopLeft: [45, 115], paddingBottomRight: [65, 205], animate: true });
+        },
+        setBaseNetwork: (items) => {
+          gBase.clearLayers();
+          items.forEach(it => {
+            const pts = offsetCoordsByPixels(it.coords, it.props.offsetPx);
+            const w = it.props.width;
+            const op = it.props.opacity;
+            L.polyline(pts, { color: '#0b1120', weight: w + 2.4, opacity: op * 0.85, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(gBase);
+            const poly = L.polyline(pts, { color: it.props.color, weight: w, opacity: op, interactive: !appState.routeViewActive, lineCap: 'round', lineJoin: 'round' }).addTo(gBase);
+            poly.on('click', () => {
+              if (!appState.routeViewActive) focusOnRouteById(it.props.id);
+            });
+          });
+        },
+        setGlobalTraffic: (segs) => {
+          gTraffic.clearLayers();
+          segs.forEach(s => L.polyline(toLatLngs(s.coords), { color: s.color, weight: 6.5, opacity: 0.72, lineCap: 'round' }).addTo(gTraffic));
+        },
+        setRoutePolylines: (altSegs, accessSegs, activeSegs) => {
+          gAlts.clearLayers(); gAccess.clearLayers(); gActive.clearLayers();
+          altSegs.forEach(s => {
+            const pts = toLatLngs(s.coords);
+            L.polyline(pts, { color: '#0b1120', weight: 8, opacity: 0.5, interactive: false, lineCap: 'round' }).addTo(gAlts);
+            L.polyline(pts, { color: '#64748b', weight: 5, opacity: 0.68, interactive: false, lineCap: 'round' }).addTo(gAlts);
+            // Wide 26px invisible hit-target so touching ANY part of an alternative route switches to it effortlessly!
+            L.polyline(pts, { color: '#ffffff', weight: 26, opacity: 0.01, interactive: true, bubblingMouseEvents: false, lineCap: 'round' })
+              .on('click', (ev) => { L.DomEvent.stopPropagation(ev); switchActiveRouteOnMap(s.routeId); })
+              .addTo(gAlts);
+          });
+          accessSegs.forEach(s => {
+            const pts = toLatLngs(s.coords);
+            L.polyline(pts, { color: '#0b1120', weight: 8.5, opacity: 0.95, interactive: false, lineCap: 'round' }).addTo(gAccess);
+            L.polyline(pts, { color: s.color, weight: 4.8, opacity: 1.0, lineCap: 'round' }).addTo(gAccess);
+          });
+          activeSegs.forEach(s => {
+            const pts = toLatLngs(s.coords);
+            L.polyline(pts, { color: '#090e1a', weight: 10, opacity: 0.95, interactive: false, lineCap: 'round', lineJoin: 'round' }).addTo(gActive);
+            L.polyline(pts, { color: s.color, weight: 6, opacity: 1.0, lineCap: 'round', lineJoin: 'round' }).addTo(gActive);
+          });
+        },
+        setAlarmCircle: (lngLat, radiusMeters) => {
+          gAlarm.clearLayers();
+          if (!lngLat) return;
+          L.circle(toLatLng(lngLat), { radius: radiusMeters, color: '#10B981', fillColor: '#10B981', fillOpacity: 0.14, weight: 2, dashArray: '5, 4' }).addTo(gAlarm);
+        },
+        clearDynamicMarkers: () => gMarkers.clearLayers(),
+        addDomMarker: (lngLat, html, anchor, onClick, zIndex = 400) => {
+          const wrapCls = anchor === 'bottom' ? 'leaflet-bottom-wrap' : (anchor === 'top' ? 'leaflet-top-wrap' : 'leaflet-center-wrap');
+          const icon = L.divIcon({ className: 'leaflet-zero-icon', html: `<div class="${wrapCls}">${html}</div>` });
+          const m = L.marker(toLatLng(lngLat), { icon, zIndexOffset: zIndex }).addTo(gMarkers);
+          if (onClick) m.on('click', onClick);
+          return m;
+        },
+        createVehicleMarker: (lngLat, badge, color) => {
+          const icon = L.divIcon({ className: 'leaflet-zero-icon', html: `<div class="leaflet-center-wrap"><div class="vehicle-pill" style="background:${color}">${badge}</div></div>` });
+          const m = L.marker(toLatLng(lngLat), { icon, zIndexOffset: 900 }).addTo(gVehicles);
+          return {
+            setPos: (ll) => m.setLatLng(toLatLng(ll)),
+            setVis: (show, opacity) => {
+              const el = m.getElement();
+              if (el) { el.style.display = show ? 'block' : 'none'; el.style.opacity = String(opacity); }
+            }
+          };
+        }
+      };
+
+      onMapDriverReady();
+    }
+
+    function updateEngineBadges() {}
+
+    function onMapDriverReady() {
+      renderAllMapContent();
+      initLiveVehicles();
+      updateComposeStateInspector();
+    }
+
+    // ============================================================================
+    // 5. UNIFIED RENDERING PIPELINE (Works Identically on Both Drivers!)
+    // ============================================================================
+    function renderAllMapContent() {
+      if (!mapDriver) return;
+
+      // 1. Base Transit Network
+      const netItems = [];
+      TRANSIT_ROUTES.forEach(r => {
+        if (!appState.routeViewActive && !appState.groupVisibility[r.group]) return;
+        let opacity = 0.94, width = 4.2;
+        if (appState.routeViewActive) {
+          opacity = appState.routeTrafficDensityMode ? 0.26 : 0.34;
+          width = 3.4;
+        } else if (appState.focusedItemId) {
+          const isFocused = appState.focusedItemId === r.id || (MAP_PLACES.find(p => p.id === appState.focusedItemId)?.lines.includes(r.id));
+          opacity = isFocused ? 1.0 : 0.36;
+          width = isFocused ? 5.8 : 3.6;
+        }
+        const offsetPx = (r.offsetIndex || 0) * appState.parallelOffsetPx;
+        netItems.push({ coords: r.coords, props: { id: r.id, name: r.name, subType: r.subType, color: r.color, opacity, width, offsetPx } });
+      });
+      mapDriver.setBaseNetwork(netItems);
+
+      // 2. Keep Explore traffic layer clear (Traffic Density lives in Route View)
+      mapDriver.setGlobalTraffic([]);
+
+      // 3. Active Route Polylines (Normal TJ vs Traffic Density Mode)
+      if (appState.routeViewActive) {
+        const routes = getRecommendedRoutes();
+        const active = routes.find(r => r.id === appState.selectedRouteId) || routes[0];
+        const alts = routes.filter(r => r.id !== active.id);
+        const altSegs = [];
+        alts.forEach(a => {
+          altSegs.push({ routeId: a.id, coords: a.firstMilePath });
+          a.transitSegments.forEach(seg => altSegs.push({ routeId: a.id, coords: seg.coords }));
+          altSegs.push({ routeId: a.id, coords: a.lastMilePath });
+        });
+
+        if (appState.routeTrafficDensityMode) {
+          mapDriver.setRoutePolylines(altSegs, [], active.trafficDensitySegments);
+        } else {
+          const accessSegs = [
+            { color: '#ffffff', coords: active.firstMilePath },
+            { color: '#ffffff', coords: active.lastMilePath }
+          ];
+          mapDriver.setRoutePolylines(altSegs, accessSegs, active.transitSegments);
+        }
+      } else {
+        mapDriver.setRoutePolylines([], [], []);
+      }
+
+      // 4. Alarm Geofence Circle
+      if (appState.alarm.enabled) {
+        const p = MAP_PLACES.find(x => x.id === appState.alarm.placeId) || MAP_PLACES[0];
+        mapDriver.setAlarmCircle(p.coords, appState.alarm.radiusMeters);
+      } else {
+        mapDriver.setAlarmCircle(null, 0);
+      }
+
+      // 5. Markers & Vehicles
+      renderMarkersAndVehicles();
+    }
+
+    function renderMarkersAndVehicles() {
+      if (!mapDriver) return;
+      mapDriver.clearDynamicMarkers();
+      const z = mapDriver.getZoom();
+
+      if (appState.routeViewActive) {
+        const routes = getRecommendedRoutes();
+        const active = routes.find(r => r.id === appState.selectedRouteId) || routes[0];
+        const alts = routes.filter(r => r.id !== active.id);
+
+        // Alternative clickable bubbles
+        alts.forEach(alt => {
+          const html = `<div class="alt-route-bubble"><span>${alt.shortDur}</span><span style="color:#94a3b8;font-weight:600">${alt.fare.replace('Rp ','')}</span></div>`;
+          mapDriver.addDomMarker(alt.bubbleCoord, html, 'center', () => switchActiveRouteOnMap(alt.id), 450);
+        });
+
+        // Intermediate stop dots (CLICKABLE with 26px mobile touch halo!)
+        active.midStops.forEach(ms => {
+          const placeObj = MAP_PLACES.find(p => p.id === ms.placeId);
+          mapDriver.addDomMarker(
+            ms.coords,
+            `<div class="route-mid-stop-hit" title="${placeObj ? placeObj.name : 'Route Stop'}"><div class="route-mid-stop-dot"></div></div>`,
+            'center',
+            placeObj ? () => openPlaceDetailSheet(placeObj) : null,
+            520
+          );
+        });
+
+        // ALWAYS Highlighted Full Labels for Start, Transit & End Stops (CLICKABLE TJ White Pills!)
+        active.keyStops.forEach(st => {
+          const placeObj = MAP_PLACES.find(p => p.id === st.placeId);
+          const html = `<div class="tj-key-stop-pill"><span style="background:${st.badgeColor};width:10px;height:10px;border-radius:9999px;display:inline-block;flex-shrink:0;"></span><span>${st.name}</span><span style="background:#e2e8f0;color:#334155;font-size:8px;padding:1px 4px;border-radius:4px;font-weight:800;">${st.role}</span></div>`;
+          mapDriver.addDomMarker(
+            st.coords,
+            html,
+            'bottom',
+            placeObj ? () => openPlaceDetailSheet(placeObj) : null,
+            700
+          );
+        });
+
+        // Dynamic Start & Destination Pins (Update automatically when Swapped!)
+        const origSel = document.getElementById('originSelect');
+        const destSel = document.getElementById('destSelect');
+        const origLabel = origSel.options[origSel.selectedIndex].text.split(' (')[0];
+        const destLabel = destSel.options[destSel.selectedIndex].text.split(' (')[0];
+        mapDriver.addDomMarker(active.firstMilePath[0], `<div class="pin-bubble" style="background:#0284c7">📍 ${origLabel}</div>`, 'top', null, 750);
+        mapDriver.addDomMarker(active.lastMilePath[active.lastMilePath.length - 1], `<div class="pin-bubble" style="background:#e11d48">🏁 ${destLabel}</div>`, 'top', null, 750);
+      } else {
+        // Explore Mode: Shared Corridor Shields (zoom >= 11.8)
+        if (!appState.focusedItemId && z >= 11.8) {
+          SHARED_CORRIDOR_BUNDLES.forEach(bundle => {
+            const activeRoutes = bundle.routeIds.map(id => TRANSIT_ROUTES.find(r => r.id === id)).filter(r => r && appState.groupVisibility[r.group]);
+            if (activeRoutes.length < 2) return;
+            const badges = activeRoutes.map(r => `<span style="background:${r.color}" class="px-1.5 py-0.2 rounded text-[8.5px] font-extrabold text-white">${r.shortCode}</span>`).join('');
+            mapDriver.addDomMarker(bundle.coords, `<div class="bundle-shield">${badges}</div>`, 'center', () => openCorridorBundleSheet(bundle, activeRoutes), 350);
+          });
+        }
+
+        // Explore Mode: Zoom-Decluttered Places
+        MAP_PLACES.forEach(place => {
+          if (place.routeOnly) return;
+          if (place.type === 'POI' && !appState.groupVisibility.POI) return;
+          const isFocused = appState.focusedItemId && (appState.focusedItemId === place.id || place.lines.includes(appState.focusedItemId));
+          if (place.type === 'POI' && z < 14 && !isFocused) return;
+          if (z <= 11.2 && !isFocused) return;
+
+          const opacity = appState.focusedItemId ? (isFocused ? 1.0 : 0.42) : 1.0;
+          let accent = '#38bdf8', emoji = '🚏';
+          if (place.type === 'TRAIN_STATION') { accent = '#EC2329'; emoji = '🚉'; }
+          if (place.type === 'POI') { accent = '#A855F7'; emoji = '📍'; }
+
+          let html = '';
+          if (z < 14 && !isFocused) {
+            html = `<div class="marker-dot" style="opacity:${opacity};border:2.5px solid ${accent}"><span style="font-size:8px;line-height:1">${place.type === 'TRAIN_STATION' ? '🚆' : '🚌'}</span></div>`;
+          } else {
+            html = `<div class="marker-pill" style="opacity:${opacity};border:1.8px solid ${accent}"><span style="font-size:11px;flex-shrink:0">${emoji}</span><span>${place.name}</span></div>`;
+          }
+
+          mapDriver.addDomMarker(place.coords, html, 'center', () => {
+            openPlaceDetailSheet(place);
+            mapDriver.flyTo(place.coords, Math.max(mapDriver.getZoom(), 14.5));
+          }, isFocused ? 800 : 420);
+        });
+      }
+
+      updateLiveVehicleVisibility();
+    }
+
+    function initLiveVehicles() {
+      const specs = [
+        { routeId: 'KRL-BOGOR', badge: '🚆 KRL-B', color: '#EC2329', group: 'TRAIN', progress: 0.52, speed: 0.008 },
+        { routeId: 'MRT-NS', badge: '🚇 MRT', color: '#0072BC', group: 'TRAIN', progress: 0.65, speed: 0.011 },
+        { routeId: 'TJ-K1', badge: '🚌 TJ-1', color: '#D02127', group: 'BUS', progress: 0.55, speed: 0.009 },
+        { routeId: 'TJ-K13', badge: '🚌 TJ-13', color: '#783378', group: 'BUS', progress: 0.35, speed: 0.012 }
+      ];
+
+      vehicleHandles = [];
+      specs.forEach(s => {
+        const r = TRANSIT_ROUTES.find(x => x.id === s.routeId);
+        if (!r) return;
+        const handle = mapDriver.createVehicleMarker(r.coords[0], s.badge, s.color);
+        vehicleHandles.push({ ...s, coords: r.coords, handle });
+      });
+
+      updateLiveVehicleVisibility();
+
+      setInterval(() => {
+        vehicleHandles.forEach(v => {
+          v.progress = (v.progress + v.speed) % 1;
+          const segs = v.coords.length - 1;
+          const exact = v.progress * segs;
+          const idx = Math.floor(exact);
+          const frac = exact - idx;
+          const a = v.coords[idx], b = v.coords[Math.min(idx + 1, segs)];
+          v.handle.setPos([a[0] + (b[0] - a[0]) * frac, a[1] + (b[1] - a[1]) * frac]);
+        });
+      }, 300);
+    }
+
+    function updateLiveVehicleVisibility() {
+      if (!mapDriver) return;
+      const z = mapDriver.getZoom();
+      const routes = getRecommendedRoutes();
+      const activeRoute = routes.find(r => r.id === appState.selectedRouteId) || routes[0];
+
+      vehicleHandles.forEach(v => {
+        if (appState.routeViewActive) {
+          const used = activeRoute.usedLineIds.includes(v.routeId);
+          v.handle.setVis(true, appState.routeTrafficDensityMode ? (used ? 0.90 : 0.30) : (used ? 1.0 : 0.34));
+        } else {
+          const visibleGroup = appState.groupVisibility[v.group];
+          const isFocused = appState.focusedItemId === v.routeId;
+          if (!visibleGroup || (z < 13 && !isFocused)) v.handle.setVis(false, 0);
+          else v.handle.setVis(true, appState.focusedItemId ? (isFocused ? 1.0 : 0.36) : 1.0);
+        }
+      });
+    }
+
+    // ============================================================================
+    // 6. ACTIVE ROUTE MODE CONTROLS & UI INTERACTIONS
+    // ============================================================================
+    function enterRouteViewMode(routeId) {
+      appState.selectedRouteId = routeId;
+      appState.routeViewActive = true;
+      closeDedicatedScreen();
+      closePlaceDetailSheet();
+      closeCorridorBundleSheet();
+      clearFocusDimming(true);
+
+      appState.activeTab = 'EXPLORE';
+      ['panelRoute', 'panelAlarm', 'panelSettings', 'panelExplore', 'topExploreBar', 'rightModesDock'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['topRouteCard', 'rightRouteTrafficDock', 'slideableRouteCard', 'gpsLocatorFab'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      document.getElementById('gpsLocatorFab').style.bottom = '192px';
+
+      updateNavHighlight('EXPLORE');
+      recalculateRoutes(); // Keep Pathfinder highlight immediately synced with selected route!
+      syncRouteViewCards();
+      renderAllMapContent();
+      fitMapToActiveRoute();
+      updateComposeStateInspector();
+    }
+
+    function exitRouteViewMode() {
+      appState.routeViewActive = false;
+      appState.routeTrafficDensityMode = false;
+      setRouteTrafficSwitchVisual(false);
+
+      ['topRouteCard', 'rightRouteTrafficDock', 'slideableRouteCard'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      ['topExploreBar', 'rightModesDock', 'panelExplore'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      document.getElementById('gpsLocatorFab').style.bottom = '148px';
+
+      renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function returnToPathfinderFromMap() {
+      appState.activeTab = 'ROUTE';
+      document.getElementById('panelRoute').classList.remove('hidden');
+      ['topRouteCard', 'rightRouteTrafficDock', 'slideableRouteCard', 'topExploreBar', 'rightModesDock', 'panelExplore', 'gpsLocatorFab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      updateNavHighlight('ROUTE');
+      recalculateRoutes();
+      updateComposeStateInspector();
+    }
+
+    function switchActiveRouteOnMap(routeId) {
+      appState.selectedRouteId = routeId;
+      recalculateRoutes(); // Sync Pathfinder active card immediately!
+      syncRouteViewCards();
+      renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function swapOriginAndDestination() {
+      const origSel = document.getElementById('originSelect');
+      const destSel = document.getElementById('destSelect');
+      const tmp = origSel.value;
+      origSel.value = destSel.value;
+      destSel.value = tmp;
+      appState.routeReversed = !appState.routeReversed;
+
+      // Subtle tactile feedback on the swap button
+      const mapBtn = document.getElementById('mapSwapBtn');
+      if (mapBtn) {
+        mapBtn.classList.add('rotate-180');
+        setTimeout(() => mapBtn.classList.remove('rotate-180'), 220);
+      }
+
+      recalculateRoutes();
+      if (appState.routeViewActive) {
+        syncRouteViewCards();
+        renderAllMapContent();
+      }
+      updateComposeStateInspector();
+    }
+
+    function onOriginDestChanged() {
+      recalculateRoutes();
+      if (appState.routeViewActive) {
+        syncRouteViewCards();
+        renderAllMapContent();
+      }
+      updateComposeStateInspector();
+    }
+
+    function toggleRouteTrafficDensityMode() {
+      appState.routeTrafficDensityMode = !appState.routeTrafficDensityMode;
+      setRouteTrafficSwitchVisual(appState.routeTrafficDensityMode);
+      renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function setRouteTrafficSwitchVisual(isOn) {
+      document.getElementById('routeTrafficSwitchTrack').className = isOn ? 'w-7 h-4 rounded-full bg-amber-500 p-0.5 transition-colors flex items-center shrink-0' : 'w-7 h-4 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0';
+      document.getElementById('routeTrafficSwitchThumb').className = isOn ? 'w-3 h-3 rounded-full bg-white translate-x-3 transition-transform shadow' : 'w-3 h-3 rounded-full bg-slate-300 translate-x-0 transition-transform';
+      document.getElementById('routeTrafficLegend').classList.toggle('hidden', !isOn);
+    }
+
+    function syncRouteViewCards() {
+      const routes = getRecommendedRoutes();
+      const active = routes.find(r => r.id === appState.selectedRouteId) || routes[0];
+      const origSel = document.getElementById('originSelect'), destSel = document.getElementById('destSelect');
+      document.getElementById('mapRouteOriginText').textContent = origSel.options[origSel.selectedIndex].text.split(' (')[0];
+      document.getElementById('mapRouteDestText').textContent = destSel.options[destSel.selectedIndex].text.split(' (')[0];
+      document.getElementById('slideRouteBadges').innerHTML = active.categories.map(c => `<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40">${c}</span>`).join('');
+      document.getElementById('slideRouteDuration').textContent = active.duration;
+      document.getElementById('slideRouteFare').textContent = active.fare;
+      document.getElementById('slideRouteCrowd').textContent = `👥 ${active.crowd}`;
+      document.getElementById('slideRouteNote').textContent = active.note;
+      document.getElementById('slideRouteStepChain').innerHTML = active.steps.map((s, i) => `${i > 0 ? '<span class="text-slate-500">›</span>' : ''}<span style="background:${s.color}" class="px-2 py-0.5 rounded-md text-white shrink-0">${s.badge}</span>`).join('');
+    }
+
+    function fitMapToActiveRoute() {
+      if (!mapDriver) return;
+      const routes = getRecommendedRoutes();
+      const active = routes.find(r => r.id === appState.selectedRouteId) || routes[0];
+      const all = [...active.firstMilePath, ...active.lastMilePath];
+      active.transitSegments.forEach(s => all.push(...s.coords));
+      mapDriver.fitBounds(all);
+    }
+
+    function setupSlideUpGesture() {
+      const card = document.getElementById('slideableRouteCard');
+      let startY = null;
+      card.addEventListener('touchstart', (e) => { startY = e.touches[0].clientY; }, { passive: true });
+      card.addEventListener('touchend', (e) => { if (startY !== null && startY - e.changedTouches[0].clientY > 35) returnToPathfinderFromMap(); startY = null; });
+      card.addEventListener('mousedown', (e) => { startY = e.clientY; });
+      card.addEventListener('mouseup', (e) => { if (startY !== null && startY - e.clientY > 35) returnToPathfinderFromMap(); startY = null; });
+    }
+
+    // Place / Bus Stop / Station Detail Sheet
+    function openPlaceDetailSheet(place) {
+      closeCorridorBundleSheet();
+      appState.activePlaceDetailId = place.id;
+      document.getElementById('sheetPlaceDetail').classList.remove('hidden');
+
+      const badge = document.getElementById('placeDetailTypeBadge');
+      const servingSection = document.getElementById('placeServingLinesSection');
+      const schedBtn = document.getElementById('placeScheduleBtn');
+      const routeBtn = document.getElementById('placeRouteHereBtn');
+      const wagonBox = document.getElementById('stationEmbeddedWagonBox');
+      const busBox = document.getElementById('busStopEmbeddedInfoBox');
+
+      document.getElementById('placeDetailTitle').textContent = place.name;
+      document.getElementById('placeDetailSub').textContent = place.desc;
+
+      if (place.type === 'TRAIN_STATION') {
+        badge.textContent = '🚉 Train Station';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        servingSection.classList.remove('hidden');
+        schedBtn.classList.remove('hidden');
+        routeBtn.classList.add('hidden');
+        busBox.classList.add('hidden');
+        if (place.wagonGuide) {
+          wagonBox.classList.remove('hidden');
+          document.getElementById('stationWagonGrid').innerHTML = buildWagonGridHtml(place.wagonGuide.bestCars, place.wagonGuide.womenCars);
+          document.getElementById('stationWagonTip').innerHTML = `<strong class="text-emerald-400">Optimal Boarding Tip:</strong> ${place.wagonGuide.tip}`;
+        } else wagonBox.classList.add('hidden');
+      } else if (place.type === 'BUS_STOP') {
+        badge.textContent = '🚏 Bus Stop / Halte';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-sky-500/20 text-sky-300 border border-sky-500/40';
+        servingSection.classList.remove('hidden');
+        schedBtn.classList.add('hidden');
+        routeBtn.classList.remove('hidden');
+        wagonBox.classList.add('hidden');
+        if (place.busInfo) {
+          busBox.classList.remove('hidden');
+          document.getElementById('busStopRoofBadge').textContent = place.busInfo.covered ? '☂️ Covered Skybridge' : '🌤️ Roadside Stop';
+          document.getElementById('busStopArrivalsList').innerHTML = place.busInfo.arrivals.map(a => `<div class="flex items-center justify-between bg-[#0f172a] px-2.5 py-1.5 rounded-xl border border-slate-800"><div><span class="px-1.5 py-0.5 rounded bg-sky-500 text-slate-950 font-extrabold text-[9.5px] mr-1.5">${a.code}</span><span class="font-bold text-white">→ ${a.dest}</span></div><span class="text-emerald-400 font-mono font-bold text-[10px]">${a.freq}</span></div>`).join('');
+        }
+      } else {
+        badge.textContent = '📍 Random Place / POI';
+        badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/40';
+        servingSection.classList.add('hidden');
+        schedBtn.classList.add('hidden');
+        routeBtn.classList.remove('hidden');
+        wagonBox.classList.add('hidden');
+        busBox.classList.add('hidden');
+      }
+
+      if (!servingSection.classList.contains('hidden')) {
+        document.getElementById('placeDetailLines').innerHTML = place.lines.map(lid => {
+          const r = TRANSIT_ROUTES.find(x => x.id === lid);
+          return r ? `<button onclick="closePlaceDetailSheet(); focusOnRouteById('${r.id}')" style="background:${r.color}" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold text-white shadow">${r.shortCode} • ${r.subType}</button>` : '';
+        }).join('');
+      }
+      updateComposeStateInspector();
+    }
+
+    function buildWagonGridHtml(bestCars, womenCars) {
+      let html = '';
+      for (let i = 1; i <= 12; i++) {
+        const isBest = bestCars.includes(i), isWomen = womenCars.includes(i);
+        let cls = 'bg-[#0f172a] border-slate-800 text-slate-400';
+        if (isBest) cls = 'bg-emerald-500 text-slate-950 border-emerald-300 font-extrabold shadow';
+        else if (isWomen) cls = 'bg-pink-500/25 border-pink-500/60 text-pink-300 font-bold';
+        html += `<div class="py-1.5 px-1 rounded-xl border text-center text-[9.5px] leading-tight ${cls}"><div>G-${i}</div><div class="text-[7.5px] opacity-85">${isBest ? '★ exit' : (isWomen ? 'Wanita' : 'Umum')}</div></div>`;
+      }
+      return html;
+    }
+
+    function closePlaceDetailSheet() { appState.activePlaceDetailId = null; document.getElementById('sheetPlaceDetail').classList.add('hidden'); updateComposeStateInspector(); }
+    function routeToCurrentPlace() { closePlaceDetailSheet(); switchTab('ROUTE'); }
+    function openScheduleForCurrentPlace() {
+      const pid = appState.activePlaceDetailId;
+      closePlaceDetailSheet();
+      openDedicatedScreen('SCHEDULE');
+      const sel = document.getElementById('schedStationFilter');
+      sel.value = [...sel.options].some(o => o.value === pid) ? pid : 'ALL';
+      renderTrainScheduleList();
+    }
+    function setAlarmForCurrentPlace() {
+      const pid = appState.activePlaceDetailId;
+      closePlaceDetailSheet();
+      const sel = document.getElementById('alarmPlaceSelect');
+      if ([...sel.options].some(o => o.value === pid)) { sel.value = pid; updateAlarmSettings(); }
+      switchTab('ALARM');
+    }
+
+    function openCorridorBundleSheet(bundle, routes) {
+      closePlaceDetailSheet();
+      document.getElementById('sheetCorridorBundle').classList.remove('hidden');
+      document.getElementById('bundleSheetTitle').textContent = bundle.title;
+      document.getElementById('bundleLinesList').innerHTML = routes.map(r => `<button onclick="selectCorridorFromBundle('${r.id}')" class="w-full p-2.5 rounded-2xl bg-[#162032] hover:bg-slate-800 border border-slate-700 flex items-center justify-between gap-2 transition text-left"><div class="flex items-center gap-2.5 min-w-0"><span style="background:${r.color}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold text-white shrink-0">${r.shortCode}</span><div class="truncate"><div class="text-xs font-bold text-white truncate">${r.name}</div><div class="text-[10px] text-slate-400">${r.subType}</div></div></div><span class="text-[10px] font-bold text-sky-400 shrink-0">Isolate →</span></button>`).join('');
+    }
+    function selectCorridorFromBundle(routeId) { closeCorridorBundleSheet(); focusOnRouteById(routeId); }
+    function closeCorridorBundleSheet() { document.getElementById('sheetCorridorBundle').classList.add('hidden'); }
+
+    // Pathfinder Cards
+    function toggleSimulatedAccessJam() {
+      appState.simulateAccessTrafficJam = !appState.simulateAccessTrafficJam;
+      const btn = document.getElementById('jamSimBtn');
+      btn.className = appState.simulateAccessTrafficJam ? 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition' : 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
+      btn.textContent = appState.simulateAccessTrafficJam ? '⚠️ Access Jam: ON' : '✅ Access Jam: OFF';
+      recalculateRoutes();
+      if (appState.routeViewActive) renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function recalculateRoutes() {
+      const alerts = [];
+      if (appState.simulateAccessTrafficJam) alerts.push(`<div class="bg-rose-950/80 border border-rose-500/40 rounded-xl p-2 text-[10px] text-rose-200"><strong class="text-white">🚦 Access Road Jam (7 km/h):</strong> Direct path to St. Pondok Cina is congested. Auto-rerouted via <strong class="text-emerald-300">Mikrotrans JAK.UI → Stasiun UI</strong>.</div>`);
+      if (appState.nightAmariModeEnabled) alerts.push(`<div class="bg-indigo-950/90 border border-indigo-400/50 rounded-xl p-2 text-[10px] text-indigo-200"><strong class="text-white">🌙 Last Train Warning (23:40):</strong> Switched final leg to 24/7 <strong class="text-emerald-300">Transjakarta AMARI M1</strong>.</div>`);
+      if (appState.rainModeEnabled) alerts.push(`<div class="bg-sky-950/90 border border-sky-400/50 rounded-xl p-2 text-[10px] text-sky-200"><strong class="text-white">🌧️ Mode Hujan Active:</strong> Prioritizing 100% covered skybridges (Dukuh Atas & CSW).</div>`);
+      if (appState.nfcCard.balanceIdr < 5000) alerts.push(`<div class="bg-amber-950/90 border border-amber-400/60 rounded-xl p-2 text-[10px] text-amber-200 flex items-center justify-between gap-2"><span><strong class="text-white">⚠️ Low Card Balance (Rp ${appState.nfcCard.balanceIdr.toLocaleString('id-ID')}):</strong> Below Rp 5.000 gate minimum!</span><button onclick="openDedicatedScreen('NFC')" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-extrabold text-[9px] shrink-0">NFC</button></div>`);
+      document.getElementById('dynamicAlertsStack').innerHTML = alerts.join('');
+
+      const routes = getRecommendedRoutes();
+      document.getElementById('routeCardsContainer').innerHTML = routes.map(r => {
+        const isCurrent = appState.selectedRouteId === r.id;
+        return `<div onclick="enterRouteViewMode('${r.id}')" class="p-3 rounded-2xl border transition cursor-pointer ${isCurrent ? 'bg-[#1a263b] border-sky-500 shadow-lg' : 'bg-[#162032] border-slate-800 hover:border-slate-600'}">
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+            <div class="flex flex-wrap gap-1.5">${r.categories.map(c => `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/40">${c}</span>`).join('')}</div>
+            ${isCurrent ? '<span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓ Selected</span>' : '<span class="text-[10px] font-bold text-sky-400">Select & View →</span>'}
+          </div>
+          <div class="text-[10px] text-emerald-400 mb-2">${r.note}</div>
+          <div class="flex items-center justify-between text-xs font-bold text-white border-b border-slate-700/80 pb-2 mb-2">
+            <span>⏱️ ${r.duration}</span><span class="text-amber-300">💳 ${r.fare}</span><span class="text-slate-300 text-[10px]">👥 ${r.crowd}</span>
+          </div>
+          <div class="space-y-1.5">${r.steps.map(s => `<div class="flex items-start gap-2 text-[11px]"><span style="background:${s.color}" class="px-1.5 py-0.2 rounded text-[9px] font-extrabold text-white shrink-0 mt-0.5">${s.badge}</span><span class="text-slate-200 leading-tight">${s.text}</span></div>`).join('')}</div>
+          ${r.wagonInfo ? `<div class="mt-2.5 pt-2.5 border-t border-slate-700/80 space-y-1.5"><div class="text-[11px] font-extrabold text-white">🚃 Wagon Position — ${r.wagonInfo.station}</div><div class="grid grid-cols-6 gap-1">${buildWagonGridHtml(r.wagonInfo.bestCars, r.wagonInfo.womenCars)}</div><div class="text-[10px] text-slate-300 bg-[#0f172a] p-2 rounded-xl border border-slate-800 leading-snug"><strong class="text-emerald-400">Tip:</strong> ${r.wagonInfo.tip}</div></div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    // Dedicated Screens, Smart Modes & Alarm
+    function openDedicatedScreen(name) {
+      appState.dedicatedScreen = name;
+      ['SEARCH', 'NFC', 'SCHEDULE'].forEach(n => document.getElementById(`screen${n.charAt(0)+n.slice(1).toLowerCase()}`).classList.toggle('hidden', n !== name));
+      if (name === 'SEARCH') { renderDedicatedSearchResults(); setTimeout(() => document.getElementById('dedicatedSearchInput').focus(), 100); }
+      else if (name === 'SCHEDULE') { renderScheduleProgressiveBar(); renderTrainScheduleList(); }
+      updateComposeStateInspector();
+    }
+    function closeDedicatedScreen() {
+      appState.dedicatedScreen = null;
+      ['screenSearch', 'screenNfc', 'screenSchedule'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      updateComposeStateInspector();
+    }
+    function setSearchCategory(cat) {
+      appState.searchCategoryFilter = cat;
+      document.querySelectorAll('.search-cat-btn').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active ? 'search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-sky-500 text-slate-950 shrink-0' : 'search-cat-btn px-3 py-1 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700 shrink-0';
+      });
+      renderDedicatedSearchResults();
+    }
+    function renderDedicatedSearchResults() {
+      const q = (document.getElementById('dedicatedSearchInput')?.value || '').trim().toLowerCase();
+      const cat = appState.searchCategoryFilter;
+      const results = [];
+      TRANSIT_ROUTES.forEach(r => {
+        const itemCat = r.group === 'TRAIN' ? 'TRAIN_LINE' : 'BUS_CORRIDOR';
+        if (cat !== 'ALL' && cat !== itemCat) return;
+        if (q && !r.name.toLowerCase().includes(q) && !r.shortCode.toLowerCase().includes(q)) return;
+        results.push({ kind: 'ROUTE', id: r.id, title: r.name, sub: `${r.subType} • ${r.endpoints}`, badge: r.shortCode, color: r.color });
+      });
+      MAP_PLACES.forEach(p => {
+        if (cat !== 'ALL' && cat !== p.type) return;
+        if (q && !p.name.toLowerCase().includes(q) && !p.desc.toLowerCase().includes(q)) return;
+        const color = p.type === 'TRAIN_STATION' ? '#EC2329' : (p.type === 'BUS_STOP' ? '#0EA5E9' : '#A855F7');
+        const badge = p.type === 'TRAIN_STATION' ? 'STN' : (p.type === 'BUS_STOP' ? 'BUS' : 'POI');
+        results.push({ kind: 'PLACE', id: p.id, title: p.name, sub: p.desc, badge, color });
+      });
+      document.getElementById('dedicatedSearchResults').innerHTML = results.map(item => `<button onclick="pickDedicatedSearchResult('${item.kind}', '${item.id}')" class="w-full text-left px-3 py-2.5 hover:bg-slate-800/80 flex items-center justify-between gap-2.5 transition"><div class="flex items-center gap-2.5 min-w-0"><span style="background:${item.color}" class="px-2 py-1 rounded-lg text-[10px] font-extrabold text-white shrink-0 min-w-[38px] text-center">${item.badge}</span><div class="truncate"><div class="text-xs font-bold text-white truncate">${item.title}</div><div class="text-[10px] text-slate-400 truncate">${item.sub}</div></div></div><span class="text-[10px] font-bold text-sky-400 shrink-0">${item.kind === 'ROUTE' ? 'Isolate' : 'Inspect'} →</span></button>`).join('') || `<div class="p-6 text-center text-xs text-slate-400">No matches found.</div>`;
+    }
+    function pickDedicatedSearchResult(kind, id) {
+      closeDedicatedScreen(); exitRouteViewMode(); switchTab('EXPLORE');
+      if (kind === 'ROUTE') {
+        const r = TRANSIT_ROUTES.find(x => x.id === id);
+        if (r) { focusOnRouteById(r.id); mapDriver.flyTo(r.coords[Math.floor(r.coords.length/2)], 13); }
+      } else {
+        const p = MAP_PLACES.find(x => x.id === id);
+        if (p) { mapDriver.flyTo(p.coords, 15); openPlaceDetailSheet(p); }
+      }
+    }
+    function renderScheduleProgressiveBar() {
+      const bar = document.getElementById('schedProgressiveFilterBar');
+      const label = document.getElementById('schedFilterLabel');
+      const hint = document.getElementById('schedFilterHint');
+      const cat = appState.scheduleCategoryFilter;
+      const ln = appState.scheduleLineFilter;
+
+      if (cat === 'ALL') {
+        label.textContent = '2. Filter by Train Operator';
+        hint.textContent = 'Select KRL, MRT, or LRT';
+        bar.innerHTML = `
+          <button onclick="selectScheduleCategory('ALL')" class="px-3 py-1.5 rounded-full text-[10.5px] font-extrabold border-2 border-sky-400 bg-sky-500 text-slate-950 shrink-0 transition">All Trains</button>
+          <button onclick="selectScheduleCategory('KRL')" class="px-3 py-1.5 rounded-full text-[10.5px] font-bold border border-slate-700 bg-[#1e293b] hover:bg-slate-700 text-slate-100 shrink-0 transition">🚆 KRL</button>
+          <button onclick="selectScheduleCategory('MRT')" class="px-3 py-1.5 rounded-full text-[10.5px] font-bold border border-slate-700 bg-[#1e293b] hover:bg-slate-700 text-slate-100 shrink-0 transition">🚇 MRT</button>
+          <button onclick="selectScheduleCategory('LRT')" class="px-3 py-1.5 rounded-full text-[10.5px] font-bold border border-slate-700 bg-[#1e293b] hover:bg-slate-700 text-slate-100 shrink-0 transition">🚝 LRT</button>
+        `;
+      } else {
+        const cfg = SCHEDULE_CATEGORIES[cat];
+        label.textContent = `2. ${cfg.label} Available Lines`;
+        hint.textContent = 'Tap ‹ to change operator';
+        const allCatActive = ln === 'ALL';
+        const lineBtns = cfg.lines.map(item => {
+          const active = ln === item.id;
+          return `<button onclick="setScheduleLineFilter('${item.id}')" style="${active ? `background:${item.color}; border-color:#ffffff; color:#ffffff;` : `border-color:${item.color}66;`}" class="px-3 py-1.5 rounded-full text-[10.5px] font-extrabold border-2 ${active ? 'shadow-md' : 'bg-[#162032] text-slate-200 hover:bg-slate-800'} shrink-0 transition whitespace-nowrap">${item.label}</button>`;
+        }).join('');
+
+        bar.innerHTML = `
+          <button onclick="selectScheduleCategory('ALL')" class="px-2.5 py-1.5 rounded-full text-[10.5px] font-extrabold border border-slate-600 bg-slate-800 hover:bg-slate-700 text-sky-300 shrink-0 transition flex items-center gap-1 whitespace-nowrap">‹ ${cfg.icon} ${cfg.label}</button>
+          <button onclick="setScheduleLineFilter('ALL')" class="px-3 py-1.5 rounded-full text-[10.5px] font-extrabold border-2 ${allCatActive ? 'border-sky-400 bg-sky-500 text-slate-950' : 'border-slate-700 bg-[#162032] text-slate-200 hover:bg-slate-800'} shrink-0 transition whitespace-nowrap">All ${cfg.label}</button>
+          ${lineBtns}
+        `;
+      }
+    }
+
+    function selectScheduleCategory(cat) {
+      appState.scheduleCategoryFilter = cat;
+      appState.scheduleLineFilter = 'ALL';
+      renderScheduleProgressiveBar();
+      renderTrainScheduleList();
+      updateComposeStateInspector();
+    }
+
+    function setScheduleLineFilter(lineId) {
+      appState.scheduleLineFilter = lineId;
+      renderScheduleProgressiveBar();
+      renderTrainScheduleList();
+      updateComposeStateInspector();
+    }
+
+    function renderTrainScheduleList() {
+      const st = document.getElementById('schedStationFilter').value;
+      const cat = appState.scheduleCategoryFilter;
+      const ln = appState.scheduleLineFilter;
+      const list = TRAIN_SCHEDULES.filter(s => {
+        if (st !== 'ALL' && s.stationId !== st) return false;
+        if (cat !== 'ALL' && s.category !== cat) return false;
+        if (ln !== 'ALL' && s.lineId !== ln) return false;
+        return true;
+      });
+      document.getElementById('trainScheduleList').innerHTML = list.map(s => `<div class="p-3 rounded-2xl border ${s.isLast ? 'bg-rose-950/60 border-rose-500/50' : 'bg-[#162032] border-slate-800'} flex items-center justify-between gap-2"><div class="min-w-0"><div class="flex items-center gap-1.5 flex-wrap"><span style="background:${s.color}" class="px-1.5 py-0.5 rounded text-[9px] font-extrabold text-white">${s.trainNo}</span><span class="text-xs font-extrabold text-white truncate">→ ${s.dest}</span></div><div class="text-[10px] text-slate-400 mt-1">${s.stationName} • ${s.platform} • ${s.lineName}</div></div><div class="text-right shrink-0"><div class="text-sm font-extrabold font-mono ${s.isLast ? 'text-rose-300' : 'text-emerald-400'}">${s.dep}</div><div class="text-[9px] font-bold ${s.isLast ? 'text-rose-400' : 'text-slate-400'}">${s.status}</div></div></div>`).join('') || `<div class="p-6 text-center text-xs text-slate-400 bg-[#162032] rounded-2xl">No trains found for this station & line filter.</div>`;
+    }
+    function simulateNfcTap(cardName, balanceIdr) {
+      appState.nfcCard.cardName = cardName; appState.nfcCard.balanceIdr = balanceIdr;
+      document.getElementById('nfcCardTypeLabel').textContent = cardName;
+      document.getElementById('nfcBalanceBig').textContent = `Rp ${balanceIdr.toLocaleString('id-ID')}`;
+      document.getElementById('topCardBalBadge').textContent = `${(balanceIdr/1000).toFixed(1)}k`;
+      const banner = document.getElementById('nfcRouteCheckBanner');
+      if (balanceIdr < 5000) {
+        banner.className = 'p-3 rounded-2xl bg-rose-500/25 border border-rose-500 text-xs text-rose-200 font-bold leading-snug';
+        banner.innerHTML = '❌ LOW BALANCE: Below Rp 5.000 mandatory minimum for KRL & Rp0 Mikrotrans gates!';
+      } else {
+        banner.className = 'p-3 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-xs text-emerald-200 font-semibold leading-snug';
+        banner.innerHTML = '✅ Balance sufficient for selected route (Rp 6.500) & meets Rp 5.000 minimum gate requirement!';
+      }
+      recalculateRoutes(); updateComposeStateInspector();
+    }
+
+    function setSwitchVisual(prefix, isOn, activeBg) {
+      document.getElementById(`${prefix}SwitchTrack`).className = isOn ? `w-6 h-3.5 rounded-full ${activeBg} p-0.5 transition-colors flex items-center shrink-0` : 'w-6 h-3.5 rounded-full bg-slate-700 p-0.5 transition-colors flex items-center shrink-0';
+      document.getElementById(`${prefix}SwitchThumb`).className = isOn ? 'w-2.5 h-2.5 rounded-full bg-white translate-x-2.5 transition-transform shadow' : 'w-2.5 h-2.5 rounded-full bg-slate-300 translate-x-0 transition-transform';
+    }
+    function toggleRainMode() { appState.rainModeEnabled = !appState.rainModeEnabled; setSwitchVisual('rain', appState.rainModeEnabled, 'bg-sky-500'); recalculateRoutes(); updateComposeStateInspector(); }
+    function toggleNightAmariMode() {
+      appState.nightAmariModeEnabled = !appState.nightAmariModeEnabled; setSwitchVisual('night', appState.nightAmariModeEnabled, 'bg-indigo-500');
+      const t = appState.nightAmariModeEnabled ? '23:40' : '07:42';
+      document.getElementById('statusClock').textContent = t; document.getElementById('schedClockBadge').textContent = `${t} WIB`;
+      recalculateRoutes(); updateComposeStateInspector();
+    }
+    function toggleOfflineDeadZone() {
+      appState.offlineDeadZoneMode = !appState.offlineDeadZoneMode; setSwitchVisual('offline', appState.offlineDeadZoneMode, 'bg-amber-500');
+      document.getElementById('offlineDeadZoneBanner').classList.toggle('hidden', !appState.offlineDeadZoneMode);
+      const net = document.getElementById('networkBadge');
+      net.textContent = appState.offlineDeadZoneMode ? 'OFFLINE' : '5G';
+      net.className = appState.offlineDeadZoneMode ? 'text-[9px] text-amber-400 font-mono font-extrabold' : 'text-[10px] text-emerald-400 font-mono font-bold';
+      updateComposeStateInspector();
+    }
+    function toggleTransportGroup(grp) { setTransportGroup(grp, !appState.groupVisibility[grp]); }
+    function setTransportGroup(grp, isVisible) {
+      appState.groupVisibility[grp] = isVisible;
+      const pill = document.getElementById(`pill${grp}`), dot = document.getElementById(`dot${grp}`), chk = document.getElementById(`chk${grp}`);
+      if (pill) pill.classList.toggle('opacity-40', !isVisible);
+      if (dot) dot.classList.toggle('opacity-20', !isVisible);
+      if (chk) chk.checked = isVisible;
+      renderAllMapContent(); updateComposeStateInspector();
+    }
+
+    function focusOnRouteById(routeId) {
+      const r = TRANSIT_ROUTES.find(x => x.id === routeId);
+      if (!r) return;
+      focusOnItem(r.id, r.name, `${r.subType} • ${r.endpoints}`, r.hours, r.color);
+    }
+
+    function positionSmartModesDock(isFocusVisible) {
+      const dock = document.getElementById('rightModesDock');
+      if (!dock) return;
+      if (isFocusVisible) {
+        dock.classList.remove('top-[92px]');
+        dock.classList.add('top-[174px]');
+      } else {
+        dock.classList.remove('top-[174px]');
+        dock.classList.add('top-[92px]');
+      }
+    }
+
+    function focusOnItem(id, title, sub, meta, color) {
+      appState.focusedItemId = id;
+      document.getElementById('focusBanner').classList.remove('hidden');
+      document.getElementById('clearSearchBtn').classList.remove('hidden');
+      document.getElementById('searchBarDisplayText').textContent = title;
+      document.getElementById('focusTitle').textContent = title;
+      document.getElementById('focusSubtitle').textContent = sub;
+      const metaEl = document.getElementById('focusMeta');
+      if (meta) { metaEl.textContent = meta; metaEl.classList.remove('hidden'); }
+      else { metaEl.classList.add('hidden'); }
+      document.getElementById('focusColorDot').style.background = color;
+      positionSmartModesDock(true);
+      renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function updateParallelOffsetPx(val) {
+      appState.parallelOffsetPx = parseFloat(val);
+      const badge = document.getElementById('offsetBadge');
+      if (badge) badge.textContent = `${val} px ${val > 0 ? '(Parallel)' : '(Stacked)'}`;
+      renderAllMapContent();
+      updateComposeStateInspector();
+    }
+
+    function clearFocusDimming(silent = false) {
+      appState.focusedItemId = null;
+      document.getElementById('focusBanner').classList.add('hidden');
+      document.getElementById('clearSearchBtn').classList.add('hidden');
+      document.getElementById('searchBarDisplayText').textContent = 'Search lines, stations, bus stops, places...';
+      positionSmartModesDock(false);
+      if (!silent) { renderAllMapContent(); updateComposeStateInspector(); }
+    }
+
+    function setAlarmMode(mode) {
+      appState.alarm.mode = mode;
+      ['SOUND', 'VIBRATE', 'BOTH'].forEach(m => {
+        document.getElementById(`mode${m.charAt(0)+m.slice(1).toLowerCase()}Btn`).className = m === mode ? 'py-2 rounded-xl text-xs font-bold border bg-emerald-500/20 border-emerald-500 text-emerald-300' : 'py-2 rounded-xl text-xs font-bold border bg-[#0b1120] border-slate-800 text-slate-400';
+      });
+      const box = document.getElementById('soundControlsBox');
+      box.classList.toggle('opacity-40', mode === 'VIBRATE'); box.classList.toggle('pointer-events-none', mode === 'VIBRATE');
+      appState.alarm.overrideDndAndSilent = mode !== 'VIBRATE'; updateAlarmSettings();
+    }
+    function updateAlarmSettings() {
+      appState.alarm.enabled = document.getElementById('alarmMasterToggle').checked;
+      appState.alarm.placeId = document.getElementById('alarmPlaceSelect').value;
+      appState.alarm.radiusMeters = parseInt(document.getElementById('alarmRadiusSlider').value, 10);
+      appState.alarm.volumePercent = parseInt(document.getElementById('alarmVolumeSlider').value, 10);
+      appState.alarm.tone = document.getElementById('alarmToneSelect').value;
+      const p = MAP_PLACES.find(x => x.id === appState.alarm.placeId) || MAP_PLACES[0];
+      document.getElementById('alarmTargetLabel').textContent = `Target: ${p.name}`;
+      document.getElementById('alarmRadiusReadout').textContent = `Trigger Radius: ${appState.alarm.radiusMeters}m • ${appState.alarm.enabled ? 'Active' : 'Paused'}`;
+      document.getElementById('alarmRadiusBadge').textContent = `${appState.alarm.radiusMeters} m`;
+      document.getElementById('alarmVolumeBadge').textContent = `${appState.alarm.volumePercent}%`;
+      document.getElementById('overrideVolText').textContent = `${appState.alarm.volumePercent}%`;
+      document.getElementById('alarmNavDot').classList.toggle('hidden', !appState.alarm.enabled);
+      renderAllMapContent(); updateComposeStateInspector();
+    }
+    function viewAlarmGeofenceOnMap() { const p = MAP_PLACES.find(x => x.id === appState.alarm.placeId) || MAP_PLACES[0]; exitRouteViewMode(); switchTab('EXPLORE'); mapDriver.flyTo(p.coords, 14); }
+    function triggerSimulatedWakeAlarm() {
+      const p = MAP_PLACES.find(x => x.id === appState.alarm.placeId) || MAP_PLACES[0];
+      appState.alarm.isRinging = true;
+      document.getElementById('wakeModal').classList.remove('hidden');
+      document.getElementById('wakeModalTitle').textContent = `Wake Up! Near ${p.name}`;
+      document.getElementById('wakeModalSub').textContent = `Inside ${appState.alarm.radiusMeters}m • Mode: ${appState.alarm.mode} • Vol ${appState.alarm.volumePercent}%`;
+      if (appState.alarm.mode !== 'VIBRATE') {
+        document.getElementById('dndStatusIcon').classList.remove('hidden');
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const beep = () => {
+            if (!appState.alarm.isRinging) return;
+            const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+            osc.type = 'triangle'; osc.frequency.setValueAtTime(660, audioCtx.currentTime); osc.frequency.exponentialRampToValueAtTime(1100, audioCtx.currentTime + 0.22);
+            g.gain.setValueAtTime((appState.alarm.volumePercent/100)*0.22, audioCtx.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.32);
+            osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.32);
+          };
+          beep(); if (alarmInterval) clearInterval(alarmInterval); alarmInterval = setInterval(beep, 550);
+        } catch (e) {}
+      }
+      if (appState.alarm.mode !== 'SOUND') document.getElementById('phoneContainer').classList.add('vibrating');
+    }
+    function stopSimulatedWakeAlarm() {
+      appState.alarm.isRinging = false; document.getElementById('wakeModal').classList.add('hidden');
+      document.getElementById('dndStatusIcon').classList.add('hidden'); document.getElementById('phoneContainer').classList.remove('vibrating');
+      if (alarmInterval) { clearInterval(alarmInterval); alarmInterval = null; }
+    }
+
+    function updateNavHighlight(tab) {
+      const navIds = { EXPLORE: 'navExplore', ROUTE: 'navRoute', ALARM: 'navAlarm', SETTINGS: 'navSettings' };
+      Object.entries(navIds).forEach(([k, id]) => {
+        document.getElementById(id).className = k === tab ? 'flex flex-col items-center gap-1 text-sky-400 font-bold text-[10px] transition relative' : 'flex flex-col items-center gap-1 text-slate-400 hover:text-slate-200 font-semibold text-[10px] transition relative';
+      });
+    }
+    function switchTab(tab) {
+      closeDedicatedScreen(); closePlaceDetailSheet(); closeCorridorBundleSheet();
+      appState.activeTab = tab;
+      document.getElementById('panelRoute').classList.toggle('hidden', tab !== 'ROUTE');
+      document.getElementById('panelAlarm').classList.toggle('hidden', tab !== 'ALARM');
+      document.getElementById('panelSettings').classList.toggle('hidden', tab !== 'SETTINGS');
+      if (tab === 'EXPLORE') {
+        const rv = appState.routeViewActive;
+        ['topExploreBar', 'rightModesDock', 'panelExplore'].forEach(id => document.getElementById(id).classList.toggle('hidden', rv));
+        ['topRouteCard', 'rightRouteTrafficDock', 'slideableRouteCard'].forEach(id => document.getElementById(id).classList.toggle('hidden', !rv));
+        document.getElementById('gpsLocatorFab').classList.remove('hidden');
+      } else {
+        ['topExploreBar', 'rightModesDock', 'panelExplore', 'topRouteCard', 'rightRouteTrafficDock', 'slideableRouteCard', 'gpsLocatorFab'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      }
+      if (tab === 'ROUTE') recalculateRoutes();
+      updateNavHighlight(tab); updateComposeStateInspector();
+    }
+    function switchProvinceRegion(region) {
+      appState.provinceRegion = region;
+      if (region === 'jabodetabek') { mapDriver.setMaxBounds(BOUNDS_JABO); mapDriver.flyTo([106.8260, -6.2250], 12); }
+      else { mapDriver.setMaxBounds(BOUNDS_YOGYA); mapDriver.flyTo([110.3635, -7.7892], 11.5); }
+      updateComposeStateInspector();
+    }
+    function centerOnUser() { if (mapDriver) mapDriver.flyTo([106.8286, -6.3646], 15); }
+
+    function launchDemo(key) {
+      if (key === 'corridors') {
+        exitRouteViewMode(); clearFocusDimming(); switchTab('EXPLORE');
+        if (mapDriver) mapDriver.flyTo([106.8206, -6.2090], 14);
+      } else if (key === 'focus') {
+        exitRouteViewMode(); switchTab('EXPLORE');
+        focusOnRouteById('TJ-K13');
+        if (mapDriver) mapDriver.flyTo([106.7985, -6.2392], 14);
+      } else if (key === 'route_normal') {
+        appState.routeTrafficDensityMode = false; setRouteTrafficSwitchVisual(false);
+        enterRouteViewMode('ROUTE_MULTI_OPTIMAL');
+      } else if (key === 'route_traffic') {
+        appState.routeTrafficDensityMode = true; setRouteTrafficSwitchVisual(true);
+        enterRouteViewMode('ROUTE_MULTI_OPTIMAL');
+      } else if (key === 'pathfinder') {
+        switchTab('ROUTE');
+      } else if (key === 'train_station') {
+        exitRouteViewMode(); switchTab('EXPLORE');
+        const p = MAP_PLACES.find(x => x.id === 'st_manggarai');
+        if (mapDriver) mapDriver.flyTo(p.coords, 15);
+        openPlaceDetailSheet(p);
+      } else if (key === 'bus_stop') {
+        exitRouteViewMode(); switchTab('EXPLORE');
+        const p = MAP_PLACES.find(x => x.id === 'halte_hi');
+        if (mapDriver) mapDriver.flyTo(p.coords, 15);
+        openPlaceDetailSheet(p);
+      } else if (key === 'random_place') {
+        exitRouteViewMode(); switchTab('EXPLORE');
+        const p = MAP_PLACES.find(x => x.id === 'gi_mall');
+        if (mapDriver) mapDriver.flyTo(p.coords, 15);
+        openPlaceDetailSheet(p);
+      } else if (key === 'search') {
+        openDedicatedScreen('SEARCH');
+      } else if (key === 'schedule') {
+        openDedicatedScreen('SCHEDULE');
+      } else if (key === 'nfc') {
+        openDedicatedScreen('NFC');
+      } else if (key === 'alarm') {
+        switchTab('ALARM');
+      }
+    }
+
+    function resetFullDemo() {
+      stopSimulatedWakeAlarm(); closeDedicatedScreen(); closePlaceDetailSheet(); closeCorridorBundleSheet();
+      if (appState.routeReversed) swapOriginAndDestination();
+      appState.selectedRouteId = 'ROUTE_MULTI_OPTIMAL';
+      appState.scheduleCategoryFilter = 'ALL';
+      appState.scheduleLineFilter = 'ALL';
+      renderScheduleProgressiveBar();
+      renderTrainScheduleList();
+      exitRouteViewMode(); clearFocusDimming();
+      if (appState.rainModeEnabled) toggleRainMode();
+      if (appState.nightAmariModeEnabled) toggleNightAmariMode();
+      if (appState.offlineDeadZoneMode) toggleOfflineDeadZone();
+      simulateNfcTap('JakLingko • Mandiri e-Money', 14500);
+      switchProvinceRegion('jabodetabek'); switchTab('EXPLORE');
+    }
+
+    function updateComposeStateInspector() {
+      const screenLabel = appState.dedicatedScreen
+        ? `SCREEN_${appState.dedicatedScreen}`
+        : (appState.routeViewActive && appState.activeTab === 'EXPLORE'
+          ? (appState.routeTrafficDensityMode ? 'MAP_ROUTE_TRAFFIC' : 'MAP_ROUTE_NORMAL')
+          : appState.activeTab);
+      document.getElementById('stateScreenBadge').textContent = screenLabel;
+      document.getElementById('composeStateDump').textContent = JSON.stringify({
+        appName: appState.appName,
+        activeScreen: screenLabel,
+        focusedEntity: appState.focusedItemId || 'NONE',
+        routeView: {
+          active: appState.routeViewActive,
+          selectedRouteId: appState.selectedRouteId,
+          directionReversed: appState.routeReversed,
+          displayMode: appState.routeTrafficDensityMode ? 'TRAFFIC_DENSITY' : 'NORMAL_TRANSIT'
+        },
+        trainScheduleFilter: {
+          operator: appState.scheduleCategoryFilter,
+          line: appState.scheduleLineFilter
+        },
+        parallelRibbonPx: `${appState.parallelOffsetPx}px`,
+        transportLayers: appState.groupVisibility,
+        rightDock: appState.routeViewActive
+          ? { widget: 'TRAFFIC_DENSITY_SWITCH', enabled: appState.routeTrafficDensityMode }
+          : { widget: 'SMART_MODES', rain: appState.rainModeEnabled, night: appState.nightAmariModeEnabled, offline: appState.offlineDeadZoneMode }
+      }, null, 2);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      lucide.createIcons();
+      setupSlideUpGesture();
+      recalculateRoutes();
+      renderScheduleProgressiveBar();
+      renderTrainScheduleList();
+      renderDedicatedSearchResults();
+      bootMapEngine();
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Base application theme for RouteIn (Material 3 Dark) -->
+    <style name="Theme.RouteIn" parent="Theme.Material3.Dark.NoActionBar">
+        <!-- Customize status bar & navigation bar for dark theme -->
+        <item name="android:statusBarColor">#0B1120</item>
+        <item name="android:navigationBarColor">#0B1120</item>
+        <item name="android:windowBackground">#0D1321</item>
+    </style>
+</resources>
