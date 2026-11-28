@@ -85,6 +85,7 @@ def load_network(path: Path) -> tuple[list[Stop], list[Edge]]:
             distance_km=item["distance_km"],
             travel_min=item["travel_min"],
             headway_min=item["headway_min"],
+            fare_idr=item.get("fare_idr"),  # opsional; data lama tidak punya
         )
         for item in raw["route_segments"]
     ]

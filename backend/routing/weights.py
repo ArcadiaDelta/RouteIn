@@ -11,7 +11,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from backend.routing.crowd import CrowdConfig, crowd_multiplier
-from backend.routing.fares import FareConfig, krl_fare, tj_fare
+from backend.routing.fares import FareConfig, krl_fare, tj_boarding_fare
 from backend.routing.graph import KrlDistanceTable
 from backend.routing.models import (
     ACCESS_START,
@@ -130,15 +130,26 @@ def pending_krl_fare(state: SearchState, trip: TripContext) -> int:
 def _tj_step_fare(
     state: SearchState, edge: Edge, trip: TripContext
 ) -> tuple[int, FareZone]:
-    """Tarif tambahan Transjakarta (BRT/Metrotrans) untuk satu edge."""
-    zone = state.fare_zone
-    already_paid = zone is not None and zone.system == "tj"
-    staying_on_bus = state.route_id == edge.route_id
-    free_transfer = trip.fare_config.tj_free_transfer_same_stop
+    """Tarif tambahan Transjakarta untuk satu edge.
 
-    if already_paid and (staying_on_bus or free_transfer):
-        return 0, FareZone("tj")
-    return tj_fare(trip.hour, trip.fare_config), FareZone("tj")
+    Tarif naik = tarif rute itu (`edge.fare_idr`, dari GTFS), lihat
+    `tj_boarding_fare`. Di dalam area berbayar TJ:
+    - tetap di bus yang sama → Rp0;
+    - transfer di halte yang sama ke rute bertarif ≤ yang sudah dibayar → Rp0;
+    - transfer ke rute yang lebih mahal (mis. Royaltrans) → bayar penuh (asumsi).
+    """
+    config = trip.fare_config
+    zone = state.fare_zone
+    price = tj_boarding_fare(edge.fare_idr, trip.hour, config)
+    in_tj = zone is not None and zone.system == "tj"
+
+    if in_tj and state.route_id == edge.route_id:
+        return 0, zone
+    if in_tj and config.tj_free_transfer_same_stop and price <= zone.paid_idr:
+        return 0, zone
+
+    already_paid = zone.paid_idr if in_tj else 0
+    return price, FareZone("tj", paid_idr=max(price, already_paid))
 
 
 def step_fare(
@@ -173,8 +184,11 @@ def _non_krl_step_fare(
         return 0, None
     if edge.mode in TJ_MODES:
         return _tj_step_fare(state, edge, trip)
-    # Mikrotrans: bayar (Rp0) hanya saat naik; tidak membuka area berbayar.
+    # Mikrotrans: bayar hanya saat naik (tarif dari data, default Rp0);
+    # tidak membuka area berbayar.
     if is_boarding(state, edge):
+        if edge.fare_idr is not None:
+            return edge.fare_idr, None
         return trip.fare_config.mikrotrans_idr, None
     return 0, None
 

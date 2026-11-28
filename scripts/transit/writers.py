@@ -343,6 +343,7 @@ def write_network_json(
             "distance_km": round(seg.distance_km, 4),
             "travel_min": round(seg.travel_min, 3),
             "headway_min": round(seg.headway_min, 2),
+            "fare_idr": seg.fare_idr,
         }
         for seg in segments
     ]

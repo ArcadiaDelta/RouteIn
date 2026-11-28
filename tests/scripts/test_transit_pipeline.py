@@ -72,6 +72,9 @@ def test_segments_use_schedule_minutes(mini_gtfs: Path) -> None:
     assert by_pair[("1:0", "B", "C")].travel_min == 5.0
     # Jam tiba sama → minimal 0,5 menit.
     assert by_pair[("JAK.01:0", "C", "D")].travel_min == MIN_SEGMENT_MIN
+    # Tarif rute ikut di setiap segmen (dipakai mesin rute).
+    assert by_pair[("1:0", "A", "B")].fare_idr == 3500
+    assert by_pair[("JAK.01:0", "C", "D")].fare_idr == 0
 
 
 def test_operating_window(mini_gtfs: Path) -> None:

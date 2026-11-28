@@ -45,6 +45,8 @@ class Edge:
     `geometry` = jalur jalan asli (dari OSRM) bila ada; None untuk segmen biasa.
     `access_role` = "start"/"end" untuk edge akses virtual dari titik awal / ke
     tujuan; None untuk edge biasa (termasuk transfer jalan kaki antarhalte).
+    `fare_idr` = tarif sekali naik rute ini dari data (GTFS), atau None bila
+    tidak ada (dipakai tarif default dari `FareConfig`). Tidak dipakai untuk KRL.
     """
 
     from_stop: str
@@ -56,6 +58,7 @@ class Edge:
     headway_min: float = 0.0
     geometry: tuple[LonLat, ...] | None = None
     access_role: AccessRole | None = None
+    fare_idr: int | None = None
 
 
 @dataclass(frozen=True)
@@ -64,15 +67,19 @@ class FareZone:
 
     - `system == "krl"`: sudah tap-in KRL di stasiun `tap_in_stop`. Tarif KRL baru
       dibayar saat tap-out, dari jarak terpendek tap-in → tap-out.
-    - `system == "tj"`: sudah bayar Transjakarta dan belum keluar halte.
+    - `system == "tj"`: sudah bayar Transjakarta dan belum keluar halte;
+      `paid_idr` = tarif tertinggi yang sudah dibayar di area ini. Transfer ke
+      rute bertarif ≤ `paid_idr` gratis; ke rute lebih mahal bayar penuh.
 
     Yang disimpan stasiun tap-in, **bukan** km yang sudah ditempuh: km bisa
     bertambah tanpa batas bila rute bolak-balik di stasiun transit, sehingga
-    jumlah state Dijkstra meledak. Stasiun tap-in jumlahnya terbatas.
+    jumlah state Dijkstra meledak. Stasiun tap-in dan nilai `paid_idr`
+    (beberapa tarif saja) jumlahnya terbatas.
     """
 
     system: Literal["krl", "tj"]
     tap_in_stop: str | None = None
+    paid_idr: int = 0
 
 
 @dataclass(frozen=True)

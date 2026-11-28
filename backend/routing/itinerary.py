@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from backend.routing.fares import cap_integrated_fare
+from backend.routing.fares import cap_integrated_fare, is_premium_fare
 from backend.routing.models import Edge, Itinerary, Leg, LonLat, SearchState
 from backend.routing.weights import (
     TripContext,
@@ -31,6 +31,13 @@ def _join_geometry(
     return first + second
 
 
+def _is_premium(edge: Edge, trip: TripContext) -> bool:
+    """True bila edge ini milik layanan premium (tidak ikut batas JakLingko)."""
+    return edge.fare_idr is not None and is_premium_fare(
+        edge.fare_idr, trip.fare_config
+    )
+
+
 def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> Itinerary:
     """Kelompokkan edge menjadi leg, lalu hitung total menit, tarif, dan transit.
 
@@ -38,13 +45,15 @@ def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> It
     Dijkstra, jadi angka di itinerary selalu konsisten dengan pencarian, apa pun
     kategori yang menghasilkan rute ini.
 
-    Tarif dipisah dua: KRL, dan moda terintegrasi JakLingko (Transjakarta, dll.).
-    Batas tarif integrasi baru diterapkan di akhir, pada totalnya.
+    Tarif dipisah tiga: KRL, layanan premium (mis. Royaltrans), dan moda
+    terintegrasi JakLingko (Transjakarta bertarif standar, Mikrotrans, dll.).
+    Batas tarif integrasi baru diterapkan di akhir, hanya pada bagian terakhir.
     """
     legs: list[Leg] = []
     state = SearchState(start_stop, route_id=None, fare_zone=None)
     total_min = 0.0
     krl_fare_total = 0
+    premium_fare_total = 0
     integrated_fare_total = 0
 
     for edge in edges:
@@ -55,7 +64,10 @@ def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> It
         fare, next_zone = step_fare(state, edge, trip)
         total_min += wait + ride
         krl_fare_total += krl_exit
-        integrated_fare_total += fare - krl_exit
+        if _is_premium(edge, trip):
+            premium_fare_total += fare - krl_exit
+        else:
+            integrated_fare_total += fare - krl_exit
 
         if _continues_last_leg(legs, edge):
             last = legs[-1]
@@ -92,6 +104,6 @@ def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> It
     return Itinerary(
         legs=legs,
         total_min=total_min,
-        total_fare_idr=krl_fare_total + integrated,
+        total_fare_idr=krl_fare_total + premium_fare_total + integrated,
         transfers=max(0, vehicle_legs - 1),
     )

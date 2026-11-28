@@ -72,6 +72,7 @@ class Segment:
     distance_km: float
     travel_min: float
     headway_min: float
+    fare_idr: int
 
 
 def _representative_trips(feed: GtfsFeed) -> dict[tuple[str, int], GtfsTrip]:
@@ -182,6 +183,7 @@ def build_segments(feed: GtfsFeed, variants: list[RouteVariant]) -> list[Segment
                     distance_km=distance,
                     travel_min=max(minutes, MIN_SEGMENT_MIN),
                     headway_min=variant.headway_min,
+                    fare_idr=variant.fare_idr,
                 )
             )
     return segments

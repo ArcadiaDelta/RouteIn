@@ -97,7 +97,7 @@ def test_walking_out_of_krl_pays_by_distance(trip: TripContext) -> None:
 def test_krl_to_tj_pays_both(trip: TripContext) -> None:
     rupiah, zone = step_fare(AT_A_ON_KRL_L1, BRT_EDGE, trip)
     assert rupiah == 5_000 + 3_500
-    assert zone == FareZone("tj")
+    assert zone == FareZone("tj", paid_idr=3_500)
 
 
 def test_pending_krl_fare(trip: TripContext) -> None:
@@ -108,7 +108,7 @@ def test_pending_krl_fare(trip: TripContext) -> None:
 def test_walking_then_tj_pays_again(trip: TripContext) -> None:
     rupiah, zone = step_fare(AT_A_ON_FOOT, BRT_EDGE, trip)
     assert rupiah == 3_500
-    assert zone == FareZone("tj")
+    assert zone == FareZone("tj", paid_idr=3_500)
 
 
 def test_drive_access_is_free_and_outside_paid_area(trip: TripContext) -> None:

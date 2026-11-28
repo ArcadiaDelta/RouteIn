@@ -71,7 +71,28 @@ def krl_fare(distance_km: float, config: FareConfig) -> int:
 
 
 def tj_fare(hour: int, config: FareConfig) -> int:
-    """Tarif sekali naik Transjakarta (BRT/Metrotrans) pada jam `hour` (0–23)."""
+    """Tarif sekali naik Transjakarta bertarif standar pada jam `hour` (0–23)."""
     if config.tj_morning_start_hour <= hour < config.tj_morning_end_hour:
         return config.tj_morning_idr
     return config.tj_flat_idr
+
+
+def is_premium_fare(base_fare_idr: int, config: FareConfig) -> bool:
+    """True untuk layanan bertarif di atas tarif standar (mis. Royaltrans).
+
+    Layanan premium tidak mendapat potongan pagi dan tidak ikut batas tarif
+    integrasi JakLingko.
+    """
+    return base_fare_idr > config.tj_flat_idr
+
+
+def tj_boarding_fare(base_fare_idr: int | None, hour: int, config: FareConfig) -> int:
+    """Tarif sekali naik satu rute Transjakarta.
+
+    - Tarif rute tidak diketahui (None) → tarif standar (dengan potongan pagi).
+    - Tarif rute = tarif standar → ikut potongan pagi 05.00–06.59.
+    - Tarif lain (Rp0 untuk Rusun/Wisata, Rp15.000+ untuk premium) → apa adanya.
+    """
+    if base_fare_idr is None or base_fare_idr == config.tj_flat_idr:
+        return tj_fare(hour, config)
+    return base_fare_idr

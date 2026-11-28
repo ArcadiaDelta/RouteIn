@@ -99,6 +99,13 @@ def rules_section() -> dict[str, Any]:
             "off_peak_by_mode": crowd.DEFAULT_OFF_PEAK_BY_MODE,
         },
         "badge_order": list(BADGE_ORDER),
+        "tj_fare_rule": (
+            "Tarif naik TJ = fare_idr segmen (tanpa fare_idr → tarif standar). "
+            "Potongan pagi hanya untuk tarif standar. Transfer di halte sama gratis "
+            "bila tarif rute baru ≤ tarif tertinggi yang sudah dibayar; lebih mahal "
+            "→ bayar penuh. Layanan premium (> tarif standar) tidak ikut batas "
+            "integrasi."
+        ),
         "walk_rule": (
             "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke "
             "titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan "
