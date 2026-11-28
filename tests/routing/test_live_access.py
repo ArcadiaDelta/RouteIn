@@ -1,4 +1,4 @@
-"""Test LiveAccessProvider: OSRM + TomTom + cache + fallback, tanpa jaringan."""
+"""Test LiveAccessProvider: OSRM + proxy lalu lintas + cache + fallback, tanpa jaringan."""
 
 import asyncio
 
@@ -7,7 +7,7 @@ import pytest
 
 from backend.routing.access import (
     OSRM_CACHE_TTL_SECONDS,
-    TOMTOM_CACHE_TTL_SECONDS,
+    TRAFFIC_CACHE_TTL_SECONDS,
     AccessEstimate,
     LiveAccessProvider,
     haversine_estimate,
@@ -19,14 +19,13 @@ from backend.routing.models import DRIVE, WALK, Stop
 STOP = Stop("S", "Halte S", -6.2000, 106.8000)
 NEAR_POINT = (-6.2000, 106.8050)  # ~0,55 km → jalan kaki
 FAR_POINT = (-6.2000, 106.8150)  # ~1,7 km → berkendara
-FAKE_KEY = "kunci-test"
 OSRM_HOST = "router.project-osrm.org"
-TOMTOM_HOST = "api.tomtom.com"
+TRAFFIC_HOST = "routein-traffic-proxy.arcadiadelta.workers.dev"
 GEOMETRY = [[106.815, -6.2], [106.81, -6.199], [106.80, -6.2]]
 
 
 class FakeServices:
-    """Server OSRM dan TomTom palsu yang mencatat setiap permintaan."""
+    """Server OSRM dan proxy lalu lintas palsu yang mencatat setiap permintaan."""
 
     def __init__(
         self,
@@ -34,11 +33,13 @@ class FakeServices:
         distance_m: float = 2500.0,
         duration_s: float = 300.0,
         speed_kmh: float = 30.0,
+        traffic_status: int = 200,
     ) -> None:
         self.osrm_status = osrm_status
         self.distance_m = distance_m
         self.duration_s = duration_s
         self.speed_kmh = speed_kmh
+        self.traffic_status = traffic_status
         self.requests: list[httpx.Request] = []
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
@@ -56,7 +57,8 @@ class FakeServices:
             }
             return httpx.Response(self.osrm_status, json=body)
         return httpx.Response(
-            200, json={"flowSegmentData": {"currentSpeed": self.speed_kmh}}
+            self.traffic_status,
+            json={"flowSegmentData": {"currentSpeed": self.speed_kmh}},
         )
 
     def count(self, host: str) -> int:
@@ -75,13 +77,12 @@ def _estimate(
     services: FakeServices,
     point: tuple[float, float],
     *,
-    api_key: str | None = FAKE_KEY,
     to_stop: bool = True,
 ) -> AccessEstimate:
     async def run() -> AccessEstimate:
         transport = httpx.MockTransport(services)
         async with httpx.AsyncClient(transport=transport) as client:
-            provider = LiveAccessProvider(client, api_key)
+            provider = LiveAccessProvider(client)
             return await provider.estimate(*point, STOP, to_stop=to_stop)
 
     return asyncio.run(run())
@@ -96,7 +97,7 @@ def test_walk_uses_osrm_distance_and_walking_speed() -> None:
     # Durasi OSRM (60 detik, versi mobil) diabaikan untuk jalan kaki.
     assert estimate.minutes == pytest.approx(minutes_at_speed(0.8, WALK_SPEED_KMH))
     assert estimate.geometry is not None
-    assert services.count(TOMTOM_HOST) == 0  # jalan kaki tidak cek lalu lintas
+    assert services.count(TRAFFIC_HOST) == 0  # jalan kaki tidak cek lalu lintas
 
 
 def test_drive_with_severe_jam() -> None:
@@ -106,18 +107,17 @@ def test_drive_with_severe_jam() -> None:
     assert estimate.mode == DRIVE
     assert estimate.minutes == pytest.approx(30.0)  # 2,5 km / 5 km/jam
     assert estimate.severe_jam
-    # Titik yang dicek ke TomTom = koordinat tengah jalur OSRM (lat, lon).
-    tomtom_request = next(r for r in services.requests if r.url.host == TOMTOM_HOST)
-    assert tomtom_request.url.params["point"] == "-6.199,106.81"
+    # Titik yang dicek ke proxy = koordinat tengah jalur OSRM (lat, lon).
+    traffic_request = next(r for r in services.requests if r.url.host == TRAFFIC_HOST)
+    assert traffic_request.url.params["point"] == "-6.199,106.81"
 
 
-def test_drive_without_api_key_keeps_osrm_duration() -> None:
-    services = FakeServices(duration_s=300.0)
-    estimate = _estimate(services, FAR_POINT, api_key=None)
+def test_drive_with_proxy_quota_exhausted_keeps_osrm_duration() -> None:
+    services = FakeServices(duration_s=300.0, traffic_status=429)
+    estimate = _estimate(services, FAR_POINT)
 
     assert estimate.minutes == pytest.approx(5.0)
     assert estimate.traffic_unknown
-    assert services.count(TOMTOM_HOST) == 0
 
 
 def test_osrm_failure_falls_back_to_haversine() -> None:
@@ -127,7 +127,7 @@ def test_osrm_failure_falls_back_to_haversine() -> None:
     fallback = haversine_estimate(*FAR_POINT, STOP)
     assert estimate.distance_km == pytest.approx(fallback.distance_km)
     assert estimate.geometry is None
-    # TomTom tetap dipakai walau OSRM gagal.
+    # Kecepatan lalu lintas tetap dipakai walau OSRM gagal.
     assert estimate.minutes == pytest.approx(
         minutes_at_speed(fallback.distance_km, 30.0)
     )
@@ -149,16 +149,18 @@ def test_results_are_cached_until_ttl() -> None:
     async def run() -> None:
         transport = httpx.MockTransport(services)
         async with httpx.AsyncClient(transport=transport) as client:
-            provider = LiveAccessProvider(client, FAKE_KEY, clock)
+            provider = LiveAccessProvider(client, clock)
             await provider.estimate(*FAR_POINT, STOP)
             await provider.estimate(*FAR_POINT, STOP)
             assert services.count(OSRM_HOST) == 1
-            assert services.count(TOMTOM_HOST) == 1
+            assert services.count(TRAFFIC_HOST) == 1
 
-            clock.now += TOMTOM_CACHE_TTL_SECONDS  # TomTom kedaluwarsa, OSRM belum
+            clock.now += (
+                TRAFFIC_CACHE_TTL_SECONDS  # lalu lintas kedaluwarsa, OSRM belum
+            )
             await provider.estimate(*FAR_POINT, STOP)
             assert services.count(OSRM_HOST) == 1
-            assert services.count(TOMTOM_HOST) == 2
+            assert services.count(TRAFFIC_HOST) == 2
 
             clock.now += OSRM_CACHE_TTL_SECONDS
             await provider.estimate(*FAR_POINT, STOP)

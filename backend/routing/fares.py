@@ -29,6 +29,28 @@ class FareConfig:
 
     mikrotrans_idr: int = 0
 
+    # Tarif integrasi JakLingko (Blueprint RouteIn §7.1): total tarif moda
+    # terintegrasi dalam satu perjalanan ≤ 3 jam dibatasi Rp10.000. KRL tidak ikut.
+    integrated_cap_idr: int = 10_000
+    integrated_window_min: float = 180.0
+
+
+# Moda yang ikut tarif integrasi JakLingko. MRT/LRT menyusul saat datanya ada.
+INTEGRATED_FARE_MODES = frozenset({"brt", "metrotrans", "mikrotrans", "mrt", "lrt"})
+
+
+def cap_integrated_fare(
+    integrated_idr: int, trip_min: float, config: FareConfig
+) -> int:
+    """Terapkan batas tarif integrasi JakLingko pada total tarif moda terintegrasi.
+
+    Batas hanya berlaku bila seluruh perjalanan selesai dalam jendela waktunya
+    (default 3 jam). Diterapkan pada total itinerary, bukan di dalam Dijkstra.
+    """
+    if trip_min > config.integrated_window_min:
+        return integrated_idr
+    return min(integrated_idr, config.integrated_cap_idr)
+
 
 def load_fare_config(path: Path) -> FareConfig:
     """Baca konfigurasi tarif dari file JSON. Kunci yang tidak ada memakai default."""

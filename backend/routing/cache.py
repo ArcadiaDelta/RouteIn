@@ -15,9 +15,11 @@ Clock = Callable[[], float]
 V = TypeVar("V")
 
 
-def round_point(lat: float, lon: float) -> tuple[float, float]:
+def round_point(
+    lat: float, lon: float, decimals: int = COORD_DECIMALS
+) -> tuple[float, float]:
     """Bulatkan koordinat agar titik yang sangat berdekatan memakai kunci yang sama."""
-    return round(lat, COORD_DECIMALS), round(lon, COORD_DECIMALS)
+    return round(lat, decimals), round(lon, decimals)
 
 
 class TtlCache(Generic[V]):

@@ -33,8 +33,10 @@ MIN_TRAFFIC_SPEED_KMH = 1.0
 # --- Layanan eksternal ---
 HTTP_TIMEOUT_SECONDS = 3.0
 OSRM_CACHE_TTL_SECONDS = 60 * 60  # 1 jam: jalur jalan jarang berubah
-TOMTOM_CACHE_TTL_SECONDS = 3 * 60  # 3 menit: lalu lintas cepat berubah
-USER_AGENT = "AwasLewat/0.1 (proyek mahasiswa)"
+# Sama dengan cache di HP menurut Blueprint §7.3: 2 menit, kunci 3 desimal (~110 m).
+TRAFFIC_CACHE_TTL_SECONDS = 2 * 60
+TRAFFIC_COORD_DECIMALS = 3
+USER_AGENT = "RouteIn/0.1 (proyek mahasiswa)"
 
 
 @dataclass(frozen=True)
@@ -167,23 +169,21 @@ def probe_point(
 
 
 class LiveAccessProvider:
-    """Akses memakai OSRM + TomTom, dengan cache dan fallback otomatis.
+    """Akses memakai OSRM + kecepatan lalu lintas (proxy TomTom), dengan cache dan
+    fallback otomatis.
 
     Aturan fallback:
     - OSRM gagal → `haversine_estimate`.
-    - TomTom gagal atau API key tidak ada → durasi tetap, tandai `traffic_unknown`.
+    - Proxy lalu lintas gagal (termasuk kuota habis) → durasi tetap,
+      tandai `traffic_unknown`.
     """
 
     def __init__(
-        self,
-        client: httpx.AsyncClient,
-        api_key: str | None,
-        clock: Clock = time.monotonic,
+        self, client: httpx.AsyncClient, clock: Clock = time.monotonic
     ) -> None:
         self.client = client
-        self.api_key = api_key
         self.route_cache: TtlCache[RoadRoute] = TtlCache(OSRM_CACHE_TTL_SECONDS, clock)
-        self.speed_cache: TtlCache[float] = TtlCache(TOMTOM_CACHE_TTL_SECONDS, clock)
+        self.speed_cache: TtlCache[float] = TtlCache(TRAFFIC_CACHE_TTL_SECONDS, clock)
 
     async def estimate(
         self, lat: float, lon: float, stop: Stop, *, to_stop: bool = True
@@ -220,13 +220,13 @@ class LiveAccessProvider:
         return route
 
     async def _current_speed(self, point: tuple[float, float]) -> float | None:
-        """Kecepatan TomTom dari cache, atau minta ke TomTom bila belum ada."""
-        key = round_point(*point)
+        """Kecepatan dari cache, atau minta ke proxy lalu lintas bila belum ada."""
+        key = round_point(*point, decimals=TRAFFIC_COORD_DECIMALS)
         cached = self.speed_cache.get(key)
         if cached is not None:
             return cached
 
-        speed = await fetch_current_speed(self.client, point[0], point[1], self.api_key)
+        speed = await fetch_current_speed(self.client, point[0], point[1])
         if speed is not None:
             self.speed_cache.set(key, speed)
         return speed
