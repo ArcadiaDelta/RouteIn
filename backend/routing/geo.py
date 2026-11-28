@@ -78,7 +78,7 @@ def find_close_pairs(
 
     Setiap pasangan dikembalikan sekali saja sebagai (a, b, jarak_km).
     """
-    if not stops:
+    if not stops or max_km <= 0:  # jarak 0 → tidak ada pasangan (dan sel grid 0)
         return []
 
     cell_size = _grid_cell_size_deg(stops, max_km)

@@ -7,7 +7,21 @@ aman dipakai sebagai kunci dict dan tidak berubah diam-diam di tengah pencarian.
 from dataclasses import dataclass, field
 from typing import Literal
 
-Mode = Literal["krl", "brt", "metrotrans", "mikrotrans", "walk", "drive"]
+Mode = Literal[
+    "krl",
+    "mrt",
+    "lrt",  # LRT Jabodebek (KAI)
+    "lrt_jakarta",
+    "brt",
+    "metrotrans",
+    "mikrotrans",
+    "walk",
+    "drive",
+]
+
+# Sistem rel: tarif dihitung saat tap-out dari stasiun tap-in (bukan per naik).
+# Ganti jalur di dalam sistem yang sama tidak bayar ulang; pindah sistem = tap-out.
+RAIL_MODES = frozenset({"krl", "mrt", "lrt", "lrt_jakarta"})
 
 WALK: Mode = "walk"
 # Akses berkendara (ojek/mobil) dari titik awal ke halte, atau dari halte ke tujuan.
@@ -17,6 +31,13 @@ NON_TRANSIT_MODES = frozenset({WALK, DRIVE})
 
 # Koordinat dalam urutan GeoJSON: (lon, lat).
 LonLat = tuple[float, float]
+
+# Peran edge akses virtual (lihat planner.py):
+# - ACCESS_START: dari titik awal ke halte kandidat.
+# - ACCESS_END: dari halte kandidat ke titik tujuan.
+AccessRole = Literal["start", "end"]
+ACCESS_START: AccessRole = "start"
+ACCESS_END: AccessRole = "end"
 
 
 @dataclass(frozen=True)
@@ -36,6 +57,10 @@ class Edge:
 
     Untuk jalan kaki dan akses berkendara: `route_id is None`, `headway_min == 0`.
     `geometry` = jalur jalan asli (dari OSRM) bila ada; None untuk segmen biasa.
+    `access_role` = "start"/"end" untuk edge akses virtual dari titik awal / ke
+    tujuan; None untuk edge biasa (termasuk transfer jalan kaki antarhalte).
+    `fare_idr` = tarif sekali naik rute ini dari data (GTFS), atau None bila
+    tidak ada (dipakai tarif default dari `FareConfig`). Tidak dipakai untuk KRL.
     """
 
     from_stop: str
@@ -46,23 +71,30 @@ class Edge:
     travel_min: float
     headway_min: float = 0.0
     geometry: tuple[LonLat, ...] | None = None
+    access_role: AccessRole | None = None
+    fare_idr: int | None = None
 
 
 @dataclass(frozen=True)
 class FareZone:
     """Area berbayar tempat penumpang sedang berada (hanya untuk kategori termurah).
 
-    - `system == "krl"`: sudah tap-in KRL di stasiun `tap_in_stop`. Tarif KRL baru
-      dibayar saat tap-out, dari jarak terpendek tap-in → tap-out.
-    - `system == "tj"`: sudah bayar Transjakarta dan belum keluar halte.
+    - `system` salah satu `RAIL_MODES` ("krl", "mrt", "lrt", "lrt_jakarta"):
+      sudah tap-in di stasiun `tap_in_stop`. Tarifnya baru dibayar saat tap-out,
+      dari jarak/jumlah stasiun terpendek tap-in → tap-out.
+    - `system == "tj"`: sudah bayar Transjakarta dan belum keluar halte;
+      `paid_idr` = tarif tertinggi yang sudah dibayar di area ini. Transfer ke
+      rute bertarif ≤ `paid_idr` gratis; ke rute lebih mahal bayar penuh.
 
     Yang disimpan stasiun tap-in, **bukan** km yang sudah ditempuh: km bisa
     bertambah tanpa batas bila rute bolak-balik di stasiun transit, sehingga
-    jumlah state Dijkstra meledak. Stasiun tap-in jumlahnya terbatas.
+    jumlah state Dijkstra meledak. Stasiun tap-in dan nilai `paid_idr`
+    (beberapa tarif saja) jumlahnya terbatas.
     """
 
-    system: Literal["krl", "tj"]
+    system: str  # salah satu RAIL_MODES, atau "tj"
     tap_in_stop: str | None = None
+    paid_idr: int = 0
 
 
 @dataclass(frozen=True)

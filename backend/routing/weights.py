@@ -11,11 +11,13 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from backend.routing.crowd import CrowdConfig, crowd_multiplier
-from backend.routing.fares import FareConfig, krl_fare, tj_fare
-from backend.routing.graph import KrlDistanceTable
+from backend.routing.fares import FareConfig, rail_fare, tj_boarding_fare
+from backend.routing.graph import RailTables
 from backend.routing.models import (
+    ACCESS_START,
     DRIVE,
     NON_TRANSIT_MODES,
+    RAIL_MODES,
     WALK,
     Edge,
     FareZone,
@@ -23,10 +25,10 @@ from backend.routing.models import (
 )
 
 # --- Pengali macet (asumsi sementara; nanti dibaca dari tabel Anggota 1) ---
-# KRL dan BRT punya jalur sendiri (steril), jadi tidak terpengaruh macet.
-# Jalan kaki tidak terpengaruh macet; durasi akses berkendara sudah memperhitungkan
-# macet di access.py, jadi tidak dikali lagi di sini.
-SEGREGATED_MODES = frozenset({"krl", "brt", WALK, DRIVE})
+# Kereta (KRL/MRT/LRT) dan BRT punya jalur sendiri (steril), jadi tidak terpengaruh
+# macet. Jalan kaki tidak terpengaruh macet; durasi akses berkendara sudah
+# memperhitungkan macet di access.py, jadi tidak dikali lagi di sini.
+SEGREGATED_MODES = RAIL_MODES | {"brt", WALK, DRIVE}
 BUS_PEAK_HOURS = frozenset({6, 7, 8, 16, 17, 18, 19})
 BUS_OFF_PEAK_MULTIPLIER = 1.5
 BUS_PEAK_MULTIPLIER = 3.0
@@ -54,15 +56,31 @@ class TripContext:
 
     `hour` = jam keberangkatan (0–23, WIB). Asumsi penyederhanaan: jam ini
     dipakai untuk seluruh perjalanan (tarif pagi TJ, pengali macet bus).
-    `krl_km_between` = tabel jarak KRL terpendek dari graf
-    (`TransitGraph.krl_km_between`), dipakai untuk tarif KRL saat tap-out.
+    `rail_between` = tabel jarak terpendek per sistem rel dari graf
+    (`TransitGraph.rail_between`), dipakai untuk tarif kereta saat tap-out.
     `crowd` = tabel kepadatan untuk kategori paling lengang.
     """
 
     hour: int
     fare_config: FareConfig
-    krl_km_between: KrlDistanceTable
+    rail_between: RailTables
     crowd: CrowdConfig = field(default_factory=CrowdConfig)
+
+
+def is_edge_allowed(state: SearchState, edge: Edge) -> bool:
+    """Aturan jalan kaki: kapan edge tanpa kendaraan boleh dilewati.
+
+    - Akses dari titik awal ke halte kandidat: selalu boleh.
+    - Transfer jalan kaki antarhalte dan keluar ke titik tujuan: hanya boleh
+      **tepat setelah turun kendaraan** (`state.route_id` tidak kosong).
+
+    Akibatnya: jalan kaki tidak bisa disambung terus (dulu muncul rute "jalan
+    kaki 198 menit" di data asli), dan setiap rute minimal naik satu kendaraan.
+    Edge kendaraan selalu boleh.
+    """
+    if edge.route_id is not None or edge.access_role == ACCESS_START:
+        return True
+    return state.route_id is not None
 
 
 def is_boarding(state: SearchState, edge: Edge) -> bool:
@@ -96,32 +114,57 @@ def step_minutes(state: SearchState, edge: Edge, trip: TripContext) -> float:
     return wait_minutes(state, edge) + ride_minutes(edge, trip)
 
 
-def pending_krl_fare(state: SearchState, trip: TripContext) -> int:
-    """Tarif KRL yang harus dibayar bila penumpang tap-out di halte `state` sekarang.
+def pending_rail_fare(state: SearchState, trip: TripContext) -> int:
+    """Tarif kereta yang harus dibayar bila penumpang tap-out di stasiun `state`.
 
-    Rp0 bila penumpang tidak sedang di dalam area KRL. Tarif dihitung dari jarak
-    KRL terpendek stasiun tap-in → stasiun ini (seperti cara KRL menghitung tarif),
-    bukan dari panjang jalur yang benar-benar ditempuh.
+    Rp0 bila penumpang tidak sedang di dalam area berbayar kereta. Tarif dihitung
+    dari jarak / jumlah stasiun terpendek tap-in → stasiun ini (seperti cara
+    operator menghitung tarif), bukan dari jalur yang benar-benar ditempuh.
     """
     zone = state.fare_zone
-    if zone is None or zone.system != "krl" or zone.tap_in_stop is None:
+    if zone is None or zone.system not in RAIL_MODES or zone.tap_in_stop is None:
         return 0
-    km = trip.krl_km_between[zone.tap_in_stop][state.stop_id]
-    return krl_fare(km, trip.fare_config)
+    distance = trip.rail_between[zone.system][zone.tap_in_stop][state.stop_id]
+    return rail_fare(
+        zone.system, distance.km, distance.stations, trip.hour, trip.fare_config
+    )
+
+
+def leaves_rail_zone(state: SearchState, edge: Edge) -> bool:
+    """True bila melewati `edge` berarti tap-out dari sistem kereta saat ini.
+
+    Tetap di sistem yang sama (termasuk ganti jalur di stasiun yang sama) bukan
+    tap-out; naik moda lain, jalan kaki, atau pindah ke sistem kereta lain = tap-out.
+    """
+    zone = state.fare_zone
+    if zone is None or zone.system not in RAIL_MODES:
+        return False
+    return edge.mode != zone.system
 
 
 def _tj_step_fare(
     state: SearchState, edge: Edge, trip: TripContext
 ) -> tuple[int, FareZone]:
-    """Tarif tambahan Transjakarta (BRT/Metrotrans) untuk satu edge."""
-    zone = state.fare_zone
-    already_paid = zone is not None and zone.system == "tj"
-    staying_on_bus = state.route_id == edge.route_id
-    free_transfer = trip.fare_config.tj_free_transfer_same_stop
+    """Tarif tambahan Transjakarta untuk satu edge.
 
-    if already_paid and (staying_on_bus or free_transfer):
-        return 0, FareZone("tj")
-    return tj_fare(trip.hour, trip.fare_config), FareZone("tj")
+    Tarif naik = tarif rute itu (`edge.fare_idr`, dari GTFS), lihat
+    `tj_boarding_fare`. Di dalam area berbayar TJ:
+    - tetap di bus yang sama → Rp0;
+    - transfer di halte yang sama ke rute bertarif ≤ yang sudah dibayar → Rp0;
+    - transfer ke rute yang lebih mahal (mis. Royaltrans) → bayar penuh (asumsi).
+    """
+    config = trip.fare_config
+    zone = state.fare_zone
+    price = tj_boarding_fare(edge.fare_idr, trip.hour, config)
+    in_tj = zone is not None and zone.system == "tj"
+
+    if in_tj and state.route_id == edge.route_id:
+        return 0, zone
+    if in_tj and config.tj_free_transfer_same_stop and price <= zone.paid_idr:
+        return 0, zone
+
+    already_paid = zone.paid_idr if in_tj else 0
+    return price, FareZone("tj", paid_idr=max(price, already_paid))
 
 
 def step_fare(
@@ -129,25 +172,24 @@ def step_fare(
 ) -> tuple[int, FareZone | None]:
     """Rupiah yang dibayar saat melewati `edge`, dan area berbayar sesudahnya.
 
-    KRL: naik = tap-in (Rp0 dulu); selama tetap di KRL, termasuk ganti jalur di
-    stasiun yang sama, Rp0. Tarif KRL baru ditagih saat edge berikutnya bukan KRL
-    (tap-out). Dengan begitu biaya per langkah tidak pernah negatif.
+    Kereta (KRL/MRT/LRT): naik = tap-in (Rp0 dulu); selama tetap di sistem yang
+    sama, termasuk ganti jalur di stasiun yang sama, Rp0. Tarifnya baru ditagih
+    saat tap-out (lihat `leaves_rail_zone`). Dengan begitu biaya per langkah
+    tidak pernah negatif.
     """
-    zone = state.fare_zone
-    in_krl = zone is not None and zone.system == "krl"
+    exit_fare = pending_rail_fare(state, trip) if leaves_rail_zone(state, edge) else 0
 
-    if edge.mode == "krl":
-        if in_krl:
+    if edge.mode in RAIL_MODES:
+        zone = state.fare_zone
+        if zone is not None and zone.system == edge.mode:
             return 0, zone
-        return 0, FareZone("krl", tap_in_stop=state.stop_id)
+        return exit_fare, FareZone(edge.mode, tap_in_stop=state.stop_id)
 
-    # Edge bukan KRL: bila tadi masih di dalam KRL, berarti tap-out di sini.
-    exit_fare = pending_krl_fare(state, trip)
-    rupiah, next_zone = _non_krl_step_fare(state, edge, trip)
+    rupiah, next_zone = _non_rail_step_fare(state, edge, trip)
     return exit_fare + rupiah, next_zone
 
 
-def _non_krl_step_fare(
+def _non_rail_step_fare(
     state: SearchState, edge: Edge, trip: TripContext
 ) -> tuple[int, FareZone | None]:
     """Tarif untuk edge jalan kaki, berkendara, Transjakarta, atau Mikrotrans."""
@@ -156,8 +198,11 @@ def _non_krl_step_fare(
         return 0, None
     if edge.mode in TJ_MODES:
         return _tj_step_fare(state, edge, trip)
-    # Mikrotrans: bayar (Rp0) hanya saat naik; tidak membuka area berbayar.
+    # Mikrotrans: bayar hanya saat naik (tarif dari data, default Rp0);
+    # tidak membuka area berbayar.
     if is_boarding(state, edge):
+        if edge.fare_idr is not None:
+            return edge.fare_idr, None
         return trip.fare_config.mikrotrans_idr, None
     return 0, None
 

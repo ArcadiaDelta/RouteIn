@@ -14,7 +14,15 @@ from backend.routing.dijkstra import find_path
 from backend.routing.geo import nearest_stops
 from backend.routing.graph import TransitGraph
 from backend.routing.itinerary import build_itinerary
-from backend.routing.models import Edge, Itinerary, Stop
+from backend.routing.models import (
+    ACCESS_END,
+    ACCESS_START,
+    RAIL_MODES,
+    AccessRole,
+    Edge,
+    Itinerary,
+    Stop,
+)
 from backend.routing.weights import (
     StepFunction,
     TripContext,
@@ -31,6 +39,8 @@ REROUTE_TEMPLATE = "Dialihkan via {chosen} untuk menghindari macet di sekitar {n
 REROUTE_SEPARATOR = "; "
 # Peringatan macet hanya bila halte terdekat lebih lambat > 3 menit (Blueprint §7.2).
 REROUTE_MIN_SAVING_MIN = 3.0
+# Selain 3 halte terdekat, ikutkan maks. 2 stasiun kereta terdekat sebagai kandidat.
+RAIL_CANDIDATE_COUNT = 2
 
 # Kategori yang dicari: (badge, pembuat step function). Badge harus ada di
 # dedupe.BADGE_ORDER.
@@ -79,18 +89,32 @@ class RequestGraph:
         return self.base.outgoing(stop_id) + self.extra_edges_from.get(stop_id, [])
 
 
+def candidate_stops(graph: TransitGraph, point: Point) -> list[Stop]:
+    """Halte kandidat di sekitar `point`, terurut dari yang terdekat.
+
+    = 3 halte apa pun yang terdekat, **ditambah** maks. 2 stasiun kereta terdekat,
+    semuanya dalam 2,5 km. Tanpa tambahan stasiun, halte bus yang sangat rapat
+    di Jakarta selalu mengisi ketiga tempat dan stasiun kereta tidak pernah dipilih.
+    """
+    all_stops = graph.stops.values()
+    nearby = nearest_stops(all_stops, point.lat, point.lon)
+    stations = [stop for stop in all_stops if RAIL_MODES.intersection(stop.modes)]
+    nearby += nearest_stops(stations, point.lat, point.lon, count=RAIL_CANDIDATE_COUNT)
+
+    unique = {stop.id: (stop, distance) for stop, distance in nearby}
+    return [stop for stop, _ in sorted(unique.values(), key=lambda pair: pair[1])]
+
+
 async def find_candidates(
     graph: TransitGraph, point: Point, access: AccessProvider, *, to_stop: bool
 ) -> list[Candidate]:
-    """Halte terdekat (maks. 3 dalam 2,5 km) dari `point`, terurut dari yang terdekat.
+    """Halte kandidat dari `point` (lihat `candidate_stops`) beserta aksesnya.
 
     Perkiraan akses ke semua kandidat diminta **bersamaan** (`asyncio.gather`),
-    jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan tiga.
+    jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan lima.
     `to_stop=True` untuk sisi awal (titik → halte), False untuk sisi tujuan.
     """
-    nearby = [
-        stop for stop, _ in nearest_stops(graph.stops.values(), point.lat, point.lon)
-    ]
+    nearby = candidate_stops(graph, point)
     estimates = await asyncio.gather(
         *(access.estimate(point.lat, point.lon, s, to_stop=to_stop) for s in nearby)
     )
@@ -100,7 +124,9 @@ async def find_candidates(
     ]
 
 
-def _access_edge(from_id: str, to_id: str, estimate: AccessEstimate) -> Edge:
+def _access_edge(
+    from_id: str, to_id: str, estimate: AccessEstimate, role: AccessRole
+) -> Edge:
     """Edge virtual jalan kaki/berkendara antara node virtual dan halte."""
     return Edge(
         from_stop=from_id,
@@ -110,6 +136,7 @@ def _access_edge(from_id: str, to_id: str, estimate: AccessEstimate) -> Edge:
         distance_km=estimate.distance_km,
         travel_min=estimate.minutes,
         geometry=estimate.geometry,
+        access_role=role,
     )
 
 
@@ -126,11 +153,13 @@ def build_request_graph(
     extra: dict[str, list[Edge]] = {ORIGIN_ID: []}
     for candidate in origin_candidates:
         extra[ORIGIN_ID].append(
-            _access_edge(ORIGIN_ID, candidate.stop.id, candidate.access)
+            _access_edge(ORIGIN_ID, candidate.stop.id, candidate.access, ACCESS_START)
         )
     for candidate in destination_candidates:
         extra.setdefault(candidate.stop.id, []).append(
-            _access_edge(candidate.stop.id, DESTINATION_ID, candidate.access)
+            _access_edge(
+                candidate.stop.id, DESTINATION_ID, candidate.access, ACCESS_END
+            )
         )
     return RequestGraph(base=graph, extra_edges_from=extra)
 

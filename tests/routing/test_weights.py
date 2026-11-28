@@ -3,7 +3,16 @@
 import pytest
 
 from backend.routing.fares import FareConfig
-from backend.routing.models import DRIVE, WALK, Edge, FareZone, SearchState
+from backend.routing.graph import RailDistance
+from backend.routing.models import (
+    ACCESS_END,
+    ACCESS_START,
+    DRIVE,
+    WALK,
+    Edge,
+    FareZone,
+    SearchState,
+)
 from backend.routing.weights import (
     BUS_OFF_PEAK_MULTIPLIER,
     BUS_PEAK_MULTIPLIER,
@@ -13,8 +22,9 @@ from backend.routing.weights import (
     cheapest_step,
     fastest_step,
     fewest_transfers_step,
+    is_edge_allowed,
     least_crowded_step,
-    pending_krl_fare,
+    pending_rail_fare,
     step_fare,
     traffic_multiplier,
     wait_minutes,
@@ -29,7 +39,7 @@ WALK_EDGE = Edge("A", "B", WALK, None, 0.3, 4.0)
 DRIVE_EDGE = Edge("A", "B", DRIVE, None, 2.0, 6.0)
 
 # Penumpang tap-in di X; jarak KRL terpendek X → A = 40 km (tarif Rp5.000).
-KRL_TABLE = {"X": {"X": 0.0, "A": 40.0}}
+KRL_TABLE = {"krl": {"X": {"X": RailDistance(0.0, 0), "A": RailDistance(40.0, 3)}}}
 IN_KRL_FROM_X = FareZone("krl", tap_in_stop="X")
 
 AT_A_ON_FOOT = SearchState("A", route_id=None, fare_zone=None)
@@ -39,7 +49,7 @@ AT_A_ON_KRL_L2 = SearchState("A", route_id="KRL-L2", fare_zone=IN_KRL_FROM_X)
 
 @pytest.fixture
 def trip() -> TripContext:
-    return TripContext(hour=10, fare_config=FareConfig(), krl_km_between=KRL_TABLE)
+    return TripContext(hour=10, fare_config=FareConfig(), rail_between=KRL_TABLE)
 
 
 def test_wait_only_when_boarding() -> None:
@@ -88,18 +98,18 @@ def test_walking_out_of_krl_pays_by_distance(trip: TripContext) -> None:
 def test_krl_to_tj_pays_both(trip: TripContext) -> None:
     rupiah, zone = step_fare(AT_A_ON_KRL_L1, BRT_EDGE, trip)
     assert rupiah == 5_000 + 3_500
-    assert zone == FareZone("tj")
+    assert zone == FareZone("tj", paid_idr=3_500)
 
 
-def test_pending_krl_fare(trip: TripContext) -> None:
-    assert pending_krl_fare(AT_A_ON_KRL_L1, trip) == 5_000
-    assert pending_krl_fare(AT_A_ON_FOOT, trip) == 0
+def test_pending_rail_fare(trip: TripContext) -> None:
+    assert pending_rail_fare(AT_A_ON_KRL_L1, trip) == 5_000
+    assert pending_rail_fare(AT_A_ON_FOOT, trip) == 0
 
 
 def test_walking_then_tj_pays_again(trip: TripContext) -> None:
     rupiah, zone = step_fare(AT_A_ON_FOOT, BRT_EDGE, trip)
     assert rupiah == 3_500
-    assert zone == FareZone("tj")
+    assert zone == FareZone("tj", paid_idr=3_500)
 
 
 def test_drive_access_is_free_and_outside_paid_area(trip: TripContext) -> None:
@@ -110,6 +120,20 @@ def test_cheapest_step_puts_rupiah_before_minutes(trip: TripContext) -> None:
     step = cheapest_step(trip)
     cost, _ = step(AT_A_ON_KRL_L1, WALK_EDGE)
     assert cost == 5_000 * FARE_WEIGHT + 4.0
+
+
+def test_walk_transfer_only_right_after_alighting() -> None:
+    assert is_edge_allowed(AT_A_ON_KRL_L1, WALK_EDGE)  # baru turun KRL → boleh
+    assert not is_edge_allowed(AT_A_ON_FOOT, WALK_EDGE)  # sudah jalan kaki → tidak
+    assert is_edge_allowed(AT_A_ON_FOOT, KRL_EDGE)  # naik kendaraan selalu boleh
+
+
+def test_access_edges_rule() -> None:
+    start = Edge("O", "A", WALK, None, 0.5, 6.0, access_role=ACCESS_START)
+    end = Edge("A", "D", DRIVE, None, 2.0, 6.0, access_role=ACCESS_END)
+    assert is_edge_allowed(AT_A_ON_FOOT, start)  # dari titik awal selalu boleh
+    assert not is_edge_allowed(AT_A_ON_FOOT, end)  # ke tujuan tanpa naik → tidak
+    assert is_edge_allowed(AT_A_ON_KRL_L1, end)  # ke tujuan setelah turun → boleh
 
 
 def test_boarding_penalty_only_when_boarding() -> None:

@@ -90,3 +90,8 @@ def test_find_close_pairs_returns_each_pair_once() -> None:
 
 def test_find_close_pairs_empty_input() -> None:
     assert find_close_pairs([], 0.4) == []
+
+
+def test_find_close_pairs_zero_distance() -> None:
+    stops = [_stop("A", -6.2, 106.8), _stop("B", -6.2, 106.8)]
+    assert find_close_pairs(stops, 0.0) == []

@@ -6,6 +6,7 @@ from backend.routing.access import AccessEstimate
 from backend.routing.cache import round_point
 from backend.routing.fares import FareConfig, cap_integrated_fare
 from backend.routing.geo import CANDIDATE_RADIUS_KM, nearest_stops
+from backend.routing.graph import RailDistance
 from backend.routing.itinerary import build_itinerary
 from backend.routing.models import DRIVE, Edge, Stop
 from backend.routing.planner import (
@@ -90,7 +91,7 @@ def test_itinerary_caps_tj_but_not_krl() -> None:
         Edge("F", "G", "walk", None, 0.3, 4.0),
         Edge("G", "A", "brt", "TJ-3", 2.0, 5.0, 0.0),
     ]
-    krl_table = {"A": {"A": 0.0, "B": 5.0}}
+    krl_table = {"krl": {"A": {"A": RailDistance(0.0, 0), "B": RailDistance(5.0, 1)}}}
     trip = TripContext(10, FareConfig(), krl_table)
     assert build_itinerary(edges, "A", trip).total_fare_idr == 3_000 + 10_000
 

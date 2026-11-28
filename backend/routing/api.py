@@ -229,7 +229,7 @@ async def route(
     trip = TripContext(
         hour=departure_hour(request.depart_at),
         fare_config=FareConfig(),
-        krl_km_between=graph.krl_km_between,
+        rail_between=graph.rail_between,
     )
 
     itineraries = await plan_trip(graph, origin, destination, trip, access)

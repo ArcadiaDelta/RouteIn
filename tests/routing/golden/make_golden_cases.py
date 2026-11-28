@@ -99,6 +99,18 @@ def rules_section() -> dict[str, Any]:
             "off_peak_by_mode": crowd.DEFAULT_OFF_PEAK_BY_MODE,
         },
         "badge_order": list(BADGE_ORDER),
+        "tj_fare_rule": (
+            "Tarif naik TJ = fare_idr segmen (tanpa fare_idr → tarif standar). "
+            "Potongan pagi hanya untuk tarif standar. Transfer di halte sama gratis "
+            "bila tarif rute baru ≤ tarif tertinggi yang sudah dibayar; lebih mahal "
+            "→ bayar penuh. Layanan premium (> tarif standar) tidak ikut batas "
+            "integrasi."
+        ),
+        "walk_rule": (
+            "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke "
+            "titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan "
+            "(route_id state tidak kosong). Edge dari titik awal selalu boleh."
+        ),
         "minutes_tolerance": MINUTES_TOLERANCE,
     }
 
@@ -168,7 +180,7 @@ def build_case(
 ) -> dict[str, Any]:
     """Jalankan mesin Python untuk satu kasus dan susun hasilnya."""
     recorder = RecordingAccess(inner_access)
-    trip = TripContext(hour, FareConfig(), transit_graph.krl_km_between)
+    trip = TripContext(hour, FareConfig(), transit_graph.rail_between)
     itineraries = asyncio.run(
         plan_trip(transit_graph, origin, destination, trip, recorder)
     )

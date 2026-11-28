@@ -2,21 +2,29 @@
 
 import heapq
 import json
-import math
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
 from backend.routing.geo import find_close_pairs
-from backend.routing.models import WALK, Edge, Stop
+from backend.routing.models import RAIL_MODES, WALK, Edge, Stop
 
 MAX_WALK_TRANSFER_KM = 0.4
 WALK_SPEED_KMH = 4.5
 MINUTES_PER_HOUR = 60
 
-# krl_km_between[tap_in][tap_out] = jarak KRL terpendek (km).
-KrlDistanceTable = dict[str, dict[str, float]]
+
+@dataclass(frozen=True)
+class RailDistance:
+    """Jarak terpendek antara dua stasiun dalam satu sistem rel."""
+
+    km: float
+    stations: int  # jumlah ruas antarstasiun yang dilewati (untuk tarif MRT)
+
+
+# rail_between[sistem][tap_in][tap_out] = RailDistance terpendek.
+RailTables = dict[str, dict[str, dict[str, RailDistance]]]
 
 
 @dataclass
@@ -24,12 +32,13 @@ class TransitGraph:
     """Graf berarah dalam bentuk adjacency list.
 
     `edges_from[stop_id]` = daftar semua edge yang keluar dari halte itu.
-    `krl_km_between` = tabel jarak KRL terpendek antarstasiun, untuk tarif KRL.
+    `rail_between` = tabel jarak terpendek antarstasiun per sistem rel
+    (KRL, MRT, LRT), untuk tarif yang dihitung saat tap-out.
     """
 
     stops: dict[str, Stop]
     edges_from: dict[str, list[Edge]]
-    krl_km_between: KrlDistanceTable
+    rail_between: RailTables
 
     def has_stop(self, stop_id: str) -> bool:
         """True bila halte `stop_id` ada di graf."""
@@ -85,6 +94,7 @@ def load_network(path: Path) -> tuple[list[Stop], list[Edge]]:
             distance_km=item["distance_km"],
             travel_min=item["travel_min"],
             headway_min=item["headway_min"],
+            fare_idr=item.get("fare_idr"),  # opsional; data lama tidak punya
         )
         for item in raw["route_segments"]
     ]
@@ -101,37 +111,47 @@ def build_walk_edges(stops: list[Stop], max_km: float) -> list[Edge]:
     return edges
 
 
-def _krl_distances_from(
+def _rail_distances_from(
     source: str, adjacency: dict[str, list[tuple[str, float]]]
-) -> dict[str, float]:
-    """Jarak KRL terpendek dari `source` ke semua stasiun yang terjangkau.
+) -> dict[str, RailDistance]:
+    """Jarak terpendek dari `source` ke semua stasiun yang terjangkau.
 
     Dijkstra versi paling sederhana: state = stasiun saja, bobot = km.
+    Jumlah ruas antarstasiun ikut dicatat di sepanjang jalur terpendek itu.
     """
-    distances = {source: 0.0}
+    best = {source: RailDistance(0.0, 0)}
     queue = [(0.0, source)]
     while queue:
         distance, stop_id = heapq.heappop(queue)
-        if distance > distances[stop_id]:
+        if distance > best[stop_id].km:
             continue  # entri usang
+        stations = best[stop_id].stations
         for next_stop, km in adjacency.get(stop_id, []):
             new_distance = distance + km
-            if new_distance < distances.get(next_stop, math.inf):
-                distances[next_stop] = new_distance
+            current = best.get(next_stop)
+            if current is None or new_distance < current.km:
+                best[next_stop] = RailDistance(new_distance, stations + 1)
                 heapq.heappush(queue, (new_distance, next_stop))
-    return distances
+    return best
 
 
-def build_krl_distance_table(segments: list[Edge]) -> KrlDistanceTable:
-    """Tabel jarak KRL terpendek dari setiap stasiun tempat orang bisa naik KRL.
+def build_rail_tables(segments: list[Edge]) -> RailTables:
+    """Tabel jarak terpendek per sistem rel, dari setiap stasiun tempat orang naik.
 
-    Dihitung sekali saat graf dibangun (jumlah stasiun KRL hanya puluhan).
+    Dihitung sekali saat graf dibangun (jumlah stasiun rel hanya ratusan).
     """
-    adjacency: dict[str, list[tuple[str, float]]] = defaultdict(list)
+    adjacency: dict[str, dict[str, list[tuple[str, float]]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
     for segment in segments:
-        if segment.mode == "krl":
-            adjacency[segment.from_stop].append((segment.to_stop, segment.distance_km))
-    return {source: _krl_distances_from(source, adjacency) for source in adjacency}
+        if segment.mode in RAIL_MODES:
+            adjacency[segment.mode][segment.from_stop].append(
+                (segment.to_stop, segment.distance_km)
+            )
+    return {
+        system: {source: _rail_distances_from(source, links) for source in links}
+        for system, links in adjacency.items()
+    }
 
 
 def build_graph(
@@ -158,5 +178,5 @@ def build_graph(
     return TransitGraph(
         stops=stops_by_id,
         edges_from=dict(edges_from),
-        krl_km_between=build_krl_distance_table(segments),
+        rail_between=build_rail_tables(segments),
     )

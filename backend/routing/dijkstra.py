@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 from backend.routing.graph import SearchGraph
 from backend.routing.models import Edge, SearchState
-from backend.routing.weights import StepFunction
+from backend.routing.weights import StepFunction, is_edge_allowed
 
 
 @dataclass(frozen=True)
@@ -76,6 +76,8 @@ def find_path(
             return SearchResult(cost, _reconstruct_edges(came_from, state))
 
         for edge in graph.outgoing(state.stop_id):
+            if not is_edge_allowed(state, edge):
+                continue  # aturan jalan kaki (lihat weights.is_edge_allowed)
             step_cost, next_zone = step(state, edge)
             if step_cost < 0:
                 raise ValueError(

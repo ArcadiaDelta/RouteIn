@@ -54,7 +54,7 @@ def trip(jabodetabek_graph: TransitGraph) -> TripContext:
     return TripContext(
         hour=10,
         fare_config=FareConfig(),
-        krl_km_between=jabodetabek_graph.krl_km_between,
+        rail_between=jabodetabek_graph.rail_between,
     )
 
 
@@ -72,7 +72,7 @@ SCENARIOS = [
     Scenario("Bogor → Sudirman", Point(-6.5980, 106.7990), Point(-6.2080, 106.8220), frozenset({"krl"})),
     Scenario("UI → Bundaran HI", Point(-6.3628, 106.8269), Point(-6.1950, 106.8231), frozenset({"krl"})),
     Scenario("Tebet → Kota Tua", Point(-6.2280, 106.8560), Point(-6.1352, 106.8133), frozenset({"krl"})),
-    Scenario("Jatinegara → GBK", Point(-6.2150, 106.8710), Point(-6.2186, 106.8022), frozenset({"krl", "brt"})),
+    Scenario("Jatinegara → GBK", Point(-6.2150, 106.8710), Point(-6.2186, 106.8022), frozenset({"krl"})),
     Scenario("Pasar Minggu → Tanah Abang", Point(-6.2850, 106.8440), Point(-6.1860, 106.8120), frozenset({"krl"})),
     Scenario("Klender → Harmoni", Point(-6.2135, 106.9000), Point(-6.1655, 106.8205), frozenset({"krl"})),
     Scenario("Cikini → Blok M", Point(-6.1990, 106.8420), Point(-6.2440, 106.7990), frozenset({"krl", "brt"})),
@@ -187,6 +187,23 @@ def test_no_candidates_returns_empty(
         HaversineAccessProvider(),
     )
     assert itineraries == []
+
+
+def test_short_trip_still_uses_a_vehicle(
+    jabodetabek_graph: TransitGraph, trip: TripContext
+) -> None:
+    """Bundaran HI → Sarinah (~0,8 km): kandidat halte sama di kedua sisi, tetapi
+    aturan jalan kaki memaksa minimal satu kali naik kendaraan."""
+    itineraries = run_plan(
+        jabodetabek_graph,
+        Point(-6.1950, 106.8231),
+        Point(-6.1876, 106.8234),
+        trip,
+        HaversineAccessProvider(),
+    )
+    assert itineraries
+    for itinerary in itineraries:
+        assert_valid_itinerary(itinerary)
 
 
 def test_base_graph_not_modified(

@@ -14,9 +14,20 @@ from pathlib import Path
 
 # 06.00–08.59 dan 16.00–19.59 (sama dengan jam sibuk bus di weights.py).
 DEFAULT_PEAK_HOURS = frozenset({6, 7, 8, 16, 17, 18, 19})
-DEFAULT_PEAK_BY_MODE = {"krl": 2.0, "brt": 1.8, "metrotrans": 1.3, "mikrotrans": 1.3}
+DEFAULT_PEAK_BY_MODE = {
+    "krl": 2.0,
+    "mrt": 1.6,
+    "lrt": 1.2,
+    "lrt_jakarta": 1.1,
+    "brt": 1.8,
+    "metrotrans": 1.3,
+    "mikrotrans": 1.3,
+}
 DEFAULT_OFF_PEAK_BY_MODE = {
     "krl": 1.0,
+    "mrt": 1.0,
+    "lrt": 1.0,
+    "lrt_jakarta": 1.0,
     "brt": 1.0,
     "metrotrans": 1.0,
     "mikrotrans": 1.0,

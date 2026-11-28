@@ -86,7 +86,7 @@ def test_tj_transfer_paid_when_option_disabled(
 ) -> None:
     config = replace(fare_config, tj_free_transfer_same_stop=False)
     trip = TripContext(
-        hour=10, fare_config=config, krl_km_between=mini_graph.krl_km_between
+        hour=10, fare_config=config, rail_between=mini_graph.rail_between
     )
     assert _fare_of_fastest_route(mini_graph, "T4", "T3", trip) == 7_000
 
@@ -95,16 +95,17 @@ def test_tj_morning_fare_applies_to_route(
     mini_graph: TransitGraph, fare_config: FareConfig
 ) -> None:
     trip = TripContext(
-        hour=6, fare_config=fare_config, krl_km_between=mini_graph.krl_km_between
+        hour=6, fare_config=fare_config, rail_between=mini_graph.rail_between
     )
     assert _fare_of_fastest_route(mini_graph, "T4", "T3", trip) == 2_000
 
 
 def test_krl_distance_table(mini_graph: TransitGraph) -> None:
-    table = mini_graph.krl_km_between
-    assert table["K1"]["K1"] == 0.0
-    assert table["K1"]["K4"] == pytest.approx(42.0)
-    assert table["K5"]["K4"] == pytest.approx(14.0)  # lewat K3, ganti jalur
+    table = mini_graph.rail_between["krl"]
+    assert table["K1"]["K1"].km == 0.0
+    assert table["K1"]["K4"].km == pytest.approx(42.0)
+    assert table["K1"]["K4"].stations == 3  # K1 → K2 → K3 → K4
+    assert table["K5"]["K4"].km == pytest.approx(14.0)  # lewat K3, ganti jalur
     assert "K1" not in table["K5"]  # fixture satu arah: K5 tidak bisa ke K1
 
 
@@ -121,7 +122,7 @@ def test_krl_fare_uses_shortest_distance_not_path_taken() -> None:
         Edge("B", "C", "krl", "L2", 40.0, 5.0, 10.0),
     ]
     graph = build_graph(stops, segments)
-    trip = TripContext(10, FareConfig(), graph.krl_km_between)
+    trip = TripContext(10, FareConfig(), graph.rail_between)
 
     # Tercepat lewat B (50 km ditempuh), tapi tarif dari jarak terpendek A → C = 30 km.
     result = find_path(graph, "A", "C", fastest_step(trip))

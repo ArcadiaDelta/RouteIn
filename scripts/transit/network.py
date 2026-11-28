@@ -11,6 +11,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from backend.routing.geo import haversine_km
+from backend.routing.models import RAIL_MODES
 from scripts.transit.gtfs import SECONDS_PER_MINUTE, GtfsFeed, GtfsRoute, GtfsTrip
 
 # --- Kategori GTFS (route_desc) → moda mesin rute ---
@@ -20,6 +21,7 @@ MIKROTRANS_CATEGORY = "Mikrotrans"
 # Bus Wisata) adalah bus di jalan umum → "metrotrans".
 GROUP_BUS = "BUS"
 GROUP_VAN = "VAN"
+GROUP_TRAIN = "TRAIN"
 
 # --- Asumsi (data GTFS tidak lengkap) ---
 # Jarak jalan antarhalte ≈ garis lurus × 1,2 (tahap 1; tahap berikutnya dari shapes).
@@ -43,7 +45,9 @@ def route_mode(route: GtfsRoute) -> str:
 
 
 def route_group(mode: str) -> str:
-    """Kelompok tampilan aplikasi (Blueprint §2.1): BUS atau VAN."""
+    """Kelompok tampilan aplikasi (Blueprint §2.1): TRAIN, BUS, atau VAN."""
+    if mode in RAIL_MODES:
+        return GROUP_TRAIN
     return GROUP_VAN if mode == "mikrotrans" else GROUP_BUS
 
 
@@ -72,6 +76,7 @@ class Segment:
     distance_km: float
     travel_min: float
     headway_min: float
+    fare_idr: int
 
 
 def _representative_trips(feed: GtfsFeed) -> dict[tuple[str, int], GtfsTrip]:
@@ -182,6 +187,7 @@ def build_segments(feed: GtfsFeed, variants: list[RouteVariant]) -> list[Segment
                     distance_km=distance,
                     travel_min=max(minutes, MIN_SEGMENT_MIN),
                     headway_min=variant.headway_min,
+                    fare_idr=variant.fare_idr,
                 )
             )
     return segments

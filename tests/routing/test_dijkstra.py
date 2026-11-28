@@ -47,7 +47,9 @@ def _random_krl_graph(seed: int) -> TransitGraph:
                 headway_min=0.0,
             )
         )
-    return build_graph(stops, segments)
+    # Tanpa transfer jalan kaki: aturan jalan kaki (hanya setelah turun kendaraan)
+    # tidak dikenal NetworkX, jadi perbandingannya hanya untuk edge kendaraan.
+    return build_graph(stops, segments, max_walk_km=0.0)
 
 
 def _to_networkx(graph: TransitGraph) -> nx.DiGraph:
@@ -69,9 +71,7 @@ def test_fastest_matches_networkx_on_random_graphs(
     graph = _random_krl_graph(seed)
     nx_graph = _to_networkx(graph)
     step = fastest_step(
-        TripContext(
-            hour=10, fare_config=fare_config, krl_km_between=graph.krl_km_between
-        )
+        TripContext(hour=10, fare_config=fare_config, rail_between=graph.rail_between)
     )
 
     for start in graph.stops:
