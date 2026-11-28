@@ -28,7 +28,6 @@ from backend.routing.fares import FareConfig
 from backend.routing.graph import TransitGraph, build_graph, load_network
 from backend.routing.models import Itinerary, Leg, LonLat
 from backend.routing.planner import DESTINATION_ID, ORIGIN_ID, Point, plan_trip
-from backend.routing.tomtom import read_api_key
 from backend.routing.weights import TripContext
 
 # WIB = UTC+7 tanpa jam musim panas, jadi offset tetap sudah cukup
@@ -124,8 +123,8 @@ def get_http_client() -> httpx.AsyncClient:
 
 @lru_cache(maxsize=1)
 def get_access_provider() -> AccessProvider:
-    """Satu provider untuk semua request, supaya cache OSRM/TomTom-nya terpakai."""
-    return LiveAccessProvider(get_http_client(), read_api_key())
+    """Satu provider untuk semua request, supaya cache OSRM/lalu lintasnya terpakai."""
+    return LiveAccessProvider(get_http_client())
 
 
 # --- Konversi ---

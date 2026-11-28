@@ -2,6 +2,7 @@
 
 from dataclasses import replace
 
+from backend.routing.fares import cap_integrated_fare
 from backend.routing.models import Edge, Itinerary, Leg, LonLat, SearchState
 from backend.routing.weights import (
     TripContext,
@@ -36,18 +37,25 @@ def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> It
     Waktu dan tarif dihitung ulang dengan fungsi yang sama dengan yang dipakai
     Dijkstra, jadi angka di itinerary selalu konsisten dengan pencarian, apa pun
     kategori yang menghasilkan rute ini.
+
+    Tarif dipisah dua: KRL, dan moda terintegrasi JakLingko (Transjakarta, dll.).
+    Batas tarif integrasi baru diterapkan di akhir, pada totalnya.
     """
     legs: list[Leg] = []
     state = SearchState(start_stop, route_id=None, fare_zone=None)
     total_min = 0.0
-    total_fare = 0
+    krl_fare_total = 0
+    integrated_fare_total = 0
 
     for edge in edges:
         wait = wait_minutes(state, edge)
         ride = ride_minutes(edge, trip)
+        # Bila edge ini bukan KRL, tarif KRL yang tertunda ditagih (tap-out) di sini.
+        krl_exit = 0 if edge.mode == "krl" else pending_krl_fare(state, trip)
         fare, next_zone = step_fare(state, edge, trip)
         total_min += wait + ride
-        total_fare += fare
+        krl_fare_total += krl_exit
+        integrated_fare_total += fare - krl_exit
 
         if _continues_last_leg(legs, edge):
             last = legs[-1]
@@ -77,12 +85,13 @@ def build_itinerary(edges: list[Edge], start_stop: str, trip: TripContext) -> It
         state = SearchState(edge.to_stop, edge.route_id, next_zone)
 
     # Rute yang berakhir masih di dalam KRL (tanpa edge keluar) tetap harus tap-out.
-    total_fare += pending_krl_fare(state, trip)
+    krl_fare_total += pending_krl_fare(state, trip)
+    integrated = cap_integrated_fare(integrated_fare_total, total_min, trip.fare_config)
 
     vehicle_legs = sum(1 for leg in legs if leg.route_id is not None)
     return Itinerary(
         legs=legs,
         total_min=total_min,
-        total_fare_idr=total_fare,
+        total_fare_idr=krl_fare_total + integrated,
         transfers=max(0, vehicle_legs - 1),
     )

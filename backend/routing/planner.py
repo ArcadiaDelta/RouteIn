@@ -29,6 +29,8 @@ DESTINATION_ID = "__destination__"
 
 REROUTE_TEMPLATE = "Dialihkan via {chosen} untuk menghindari macet di sekitar {nearest}"
 REROUTE_SEPARATOR = "; "
+# Peringatan macet hanya bila halte terdekat lebih lambat > 3 menit (Blueprint §7.2).
+REROUTE_MIN_SAVING_MIN = 3.0
 
 # Kategori yang dicari: (badge, pembuat step function). Badge harus ada di
 # dedupe.BADGE_ORDER.
@@ -80,7 +82,7 @@ class RequestGraph:
 async def find_candidates(
     graph: TransitGraph, point: Point, access: AccessProvider, *, to_stop: bool
 ) -> list[Candidate]:
-    """Halte terdekat (maks. 3 dalam 2 km) dari `point`, terurut dari yang terdekat.
+    """Halte terdekat (maks. 3 dalam 2,5 km) dari `point`, terurut dari yang terdekat.
 
     Perkiraan akses ke semua kandidat diminta **bersamaan** (`asyncio.gather`),
     jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan tiga.
@@ -136,14 +138,21 @@ def build_request_graph(
 def reroute_note(candidates: list[Candidate], chosen_stop_id: str) -> str | None:
     """Pesan pengalihan untuk satu sisi (awal atau tujuan), atau None.
 
-    Pesan hanya muncul bila (a) akses ke halte terdekat macet parah **dan**
-    (b) halte yang dipilih Dijkstra bukan halte terdekat itu.
+    Sesuai Blueprint RouteIn (§7.2), pesan hanya muncul bila:
+    (a) akses ke halte terdekat macet parah,
+    (b) halte yang dipilih Dijkstra bukan halte terdekat itu, dan
+    (c) akses ke halte terdekat lebih lama > `REROUTE_MIN_SAVING_MIN` menit
+        daripada akses ke halte yang dipilih.
+    Pemilihan halte tetap oleh Dijkstra; aturan ini hanya untuk peringatan.
     """
     nearest = candidates[0]
     if not nearest.access.severe_jam or nearest.stop.id == chosen_stop_id:
         return None
-    chosen = next(c.stop for c in candidates if c.stop.id == chosen_stop_id)
-    return REROUTE_TEMPLATE.format(chosen=chosen.name, nearest=nearest.stop.name)
+    chosen = next(c for c in candidates if c.stop.id == chosen_stop_id)
+    saving = nearest.access.minutes - chosen.access.minutes
+    if saving <= REROUTE_MIN_SAVING_MIN:
+        return None
+    return REROUTE_TEMPLATE.format(chosen=chosen.stop.name, nearest=nearest.stop.name)
 
 
 def build_reroute_message(

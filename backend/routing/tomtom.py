@@ -1,25 +1,20 @@
-"""Klien TomTom Flow Segment Data: kecepatan lalu lintas saat ini di satu titik.
+"""Kecepatan lalu lintas saat ini di satu titik, lewat proxy RouteIn.
 
-API key dibaca dari environment variable `TOMTOM_API_KEY` dan **tidak pernah**
-ditulis di kode. Kuota gratis sekitar 20.000 permintaan per bulan, jadi klien ini
-hanya dipanggil untuk akses berkendara dan hasilnya di-cache 3 menit.
+Sesuai Blueprint RouteIn (§1.2, §7.3), aplikasi tidak memanggil TomTom langsung,
+tetapi lewat proxy Cloudflare Worker milik tim (`/flow?point=lat,lon`). Proxy
+itu menyimpan API key TomTom dan punya cache 3 menit sendiri, jadi di sini
+**tidak perlu API key** sama sekali. Respons proxy sama dengan respons TomTom
+Flow Segment Data (`flowSegmentData.currentSpeed`).
+
+Kuota `/flow` sekitar 2.500 permintaan per hari untuk seluruh tim, jadi klien ini
+hanya dipanggil untuk akses berkendara dan hasilnya di-cache 2 menit.
 """
 
-import os
 from typing import Any
 
 import httpx
 
-TOMTOM_FLOW_URL = (
-    "https://api.tomtom.com/traffic/services/4/flowSegmentData/absolute/10/json"
-)
-TOMTOM_KEY_ENV = "TOMTOM_API_KEY"
-
-
-def read_api_key() -> str | None:
-    """API key TomTom dari environment, atau None bila belum diatur."""
-    key = os.environ.get(TOMTOM_KEY_ENV, "").strip()
-    return key or None
+TRAFFIC_PROXY_FLOW_URL = "https://routein-traffic-proxy.arcadiadelta.workers.dev/flow"
 
 
 def parse_current_speed(data: dict[str, Any]) -> float | None:
@@ -31,18 +26,16 @@ def parse_current_speed(data: dict[str, Any]) -> float | None:
 
 
 async def fetch_current_speed(
-    client: httpx.AsyncClient, lat: float, lon: float, api_key: str | None
+    client: httpx.AsyncClient, lat: float, lon: float
 ) -> float | None:
     """Kecepatan saat ini di ruas jalan terdekat dari (lat, lon), dalam km/jam.
 
-    Mengembalikan None bila API key tidak ada atau permintaan gagal; pemanggil
-    lalu menandai akses sebagai `traffic_unknown`.
+    Mengembalikan None bila permintaan gagal, termasuk bila kuota proxy habis
+    (HTTP 429); pemanggil lalu menandai akses sebagai `traffic_unknown`.
     """
-    if api_key is None:
-        return None
-    params = {"point": f"{lat},{lon}", "unit": "KMPH", "key": api_key}
+    params = {"point": f"{lat},{lon}"}
     try:
-        response = await client.get(TOMTOM_FLOW_URL, params=params)
+        response = await client.get(TRAFFIC_PROXY_FLOW_URL, params=params)
         response.raise_for_status()
         data = response.json()
     except (httpx.HTTPError, ValueError):

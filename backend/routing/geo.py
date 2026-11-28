@@ -9,7 +9,8 @@ from backend.routing.models import Stop
 EARTH_RADIUS_KM = 6371.0
 KM_PER_DEGREE_LAT = 111.32
 
-CANDIDATE_RADIUS_KM = 2.0
+# Sesuai Blueprint RouteIn (§7.2): 3 halte terdekat dalam 2,5 km.
+CANDIDATE_RADIUS_KM = 2.5
 CANDIDATE_COUNT = 3
 
 
