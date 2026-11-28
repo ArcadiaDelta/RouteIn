@@ -1,0 +1,13 @@
+[project]
+name = "routein-tools"
+version = "0.1.0"
+description = "Mesin rute referensi dan skrip data Python untuk aplikasi RouteIn"
+requires-python = ">=3.11"
+
+[tool.ruff]
+target-version = "py311"
+extend-exclude = [".venv", "app", "gradle"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
