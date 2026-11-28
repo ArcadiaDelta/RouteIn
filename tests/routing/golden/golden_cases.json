@@ -85,6 +85,7 @@
    "fewest_transfers",
    "least_crowded"
   ],
+  "walk_rule": "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan (route_id state tidak kosong). Edge dari titik awal selalu boleh.",
   "minutes_tolerance": 0.01
  },
  "graph": {
@@ -1595,7 +1596,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 117.105,
+     "total_min": 118.2487,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1626,7 +1627,7 @@
        "route_id": null,
        "from": "SUD",
        "to": "__destination__",
-       "duration_min": 10.1213
+       "duration_min": 11.2649
       }
      ]
     }
@@ -1684,7 +1685,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 117.105,
+     "total_min": 118.2487,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1715,7 +1716,7 @@
        "route_id": null,
        "from": "SUD",
        "to": "__destination__",
-       "duration_min": 10.1213
+       "duration_min": 11.2649
       }
      ]
     }
@@ -1773,7 +1774,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 117.105,
+     "total_min": 118.2487,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1804,7 +1805,7 @@
        "route_id": null,
        "from": "SUD",
        "to": "__destination__",
-       "duration_min": 10.1213
+       "duration_min": 11.2649
       }
      ]
     }

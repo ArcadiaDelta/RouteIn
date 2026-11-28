@@ -14,6 +14,7 @@ from backend.routing.crowd import CrowdConfig, crowd_multiplier
 from backend.routing.fares import FareConfig, krl_fare, tj_fare
 from backend.routing.graph import KrlDistanceTable
 from backend.routing.models import (
+    ACCESS_START,
     DRIVE,
     NON_TRANSIT_MODES,
     WALK,
@@ -63,6 +64,22 @@ class TripContext:
     fare_config: FareConfig
     krl_km_between: KrlDistanceTable
     crowd: CrowdConfig = field(default_factory=CrowdConfig)
+
+
+def is_edge_allowed(state: SearchState, edge: Edge) -> bool:
+    """Aturan jalan kaki: kapan edge tanpa kendaraan boleh dilewati.
+
+    - Akses dari titik awal ke halte kandidat: selalu boleh.
+    - Transfer jalan kaki antarhalte dan keluar ke titik tujuan: hanya boleh
+      **tepat setelah turun kendaraan** (`state.route_id` tidak kosong).
+
+    Akibatnya: jalan kaki tidak bisa disambung terus (dulu muncul rute "jalan
+    kaki 198 menit" di data asli), dan setiap rute minimal naik satu kendaraan.
+    Edge kendaraan selalu boleh.
+    """
+    if edge.route_id is not None or edge.access_role == ACCESS_START:
+        return True
+    return state.route_id is not None
 
 
 def is_boarding(state: SearchState, edge: Edge) -> bool:

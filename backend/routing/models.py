@@ -18,6 +18,13 @@ NON_TRANSIT_MODES = frozenset({WALK, DRIVE})
 # Koordinat dalam urutan GeoJSON: (lon, lat).
 LonLat = tuple[float, float]
 
+# Peran edge akses virtual (lihat planner.py):
+# - ACCESS_START: dari titik awal ke halte kandidat.
+# - ACCESS_END: dari halte kandidat ke titik tujuan.
+AccessRole = Literal["start", "end"]
+ACCESS_START: AccessRole = "start"
+ACCESS_END: AccessRole = "end"
+
 
 @dataclass(frozen=True)
 class Stop:
@@ -36,6 +43,8 @@ class Edge:
 
     Untuk jalan kaki dan akses berkendara: `route_id is None`, `headway_min == 0`.
     `geometry` = jalur jalan asli (dari OSRM) bila ada; None untuk segmen biasa.
+    `access_role` = "start"/"end" untuk edge akses virtual dari titik awal / ke
+    tujuan; None untuk edge biasa (termasuk transfer jalan kaki antarhalte).
     """
 
     from_stop: str
@@ -46,6 +55,7 @@ class Edge:
     travel_min: float
     headway_min: float = 0.0
     geometry: tuple[LonLat, ...] | None = None
+    access_role: AccessRole | None = None
 
 
 @dataclass(frozen=True)

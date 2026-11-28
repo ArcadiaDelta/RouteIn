@@ -47,7 +47,9 @@ def _random_krl_graph(seed: int) -> TransitGraph:
                 headway_min=0.0,
             )
         )
-    return build_graph(stops, segments)
+    # Tanpa transfer jalan kaki: aturan jalan kaki (hanya setelah turun kendaraan)
+    # tidak dikenal NetworkX, jadi perbandingannya hanya untuk edge kendaraan.
+    return build_graph(stops, segments, max_walk_km=0.0)
 
 
 def _to_networkx(graph: TransitGraph) -> nx.DiGraph:

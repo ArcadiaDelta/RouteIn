@@ -189,6 +189,23 @@ def test_no_candidates_returns_empty(
     assert itineraries == []
 
 
+def test_short_trip_still_uses_a_vehicle(
+    jabodetabek_graph: TransitGraph, trip: TripContext
+) -> None:
+    """Bundaran HI → Sarinah (~0,8 km): kandidat halte sama di kedua sisi, tetapi
+    aturan jalan kaki memaksa minimal satu kali naik kendaraan."""
+    itineraries = run_plan(
+        jabodetabek_graph,
+        Point(-6.1950, 106.8231),
+        Point(-6.1876, 106.8234),
+        trip,
+        HaversineAccessProvider(),
+    )
+    assert itineraries
+    for itinerary in itineraries:
+        assert_valid_itinerary(itinerary)
+
+
 def test_base_graph_not_modified(
     jabodetabek_graph: TransitGraph, trip: TripContext
 ) -> None:

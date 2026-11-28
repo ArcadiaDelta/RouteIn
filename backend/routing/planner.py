@@ -14,7 +14,14 @@ from backend.routing.dijkstra import find_path
 from backend.routing.geo import nearest_stops
 from backend.routing.graph import TransitGraph
 from backend.routing.itinerary import build_itinerary
-from backend.routing.models import Edge, Itinerary, Stop
+from backend.routing.models import (
+    ACCESS_END,
+    ACCESS_START,
+    AccessRole,
+    Edge,
+    Itinerary,
+    Stop,
+)
 from backend.routing.weights import (
     StepFunction,
     TripContext,
@@ -100,7 +107,9 @@ async def find_candidates(
     ]
 
 
-def _access_edge(from_id: str, to_id: str, estimate: AccessEstimate) -> Edge:
+def _access_edge(
+    from_id: str, to_id: str, estimate: AccessEstimate, role: AccessRole
+) -> Edge:
     """Edge virtual jalan kaki/berkendara antara node virtual dan halte."""
     return Edge(
         from_stop=from_id,
@@ -110,6 +119,7 @@ def _access_edge(from_id: str, to_id: str, estimate: AccessEstimate) -> Edge:
         distance_km=estimate.distance_km,
         travel_min=estimate.minutes,
         geometry=estimate.geometry,
+        access_role=role,
     )
 
 
@@ -126,11 +136,13 @@ def build_request_graph(
     extra: dict[str, list[Edge]] = {ORIGIN_ID: []}
     for candidate in origin_candidates:
         extra[ORIGIN_ID].append(
-            _access_edge(ORIGIN_ID, candidate.stop.id, candidate.access)
+            _access_edge(ORIGIN_ID, candidate.stop.id, candidate.access, ACCESS_START)
         )
     for candidate in destination_candidates:
         extra.setdefault(candidate.stop.id, []).append(
-            _access_edge(candidate.stop.id, DESTINATION_ID, candidate.access)
+            _access_edge(
+                candidate.stop.id, DESTINATION_ID, candidate.access, ACCESS_END
+            )
         )
     return RequestGraph(base=graph, extra_edges_from=extra)
 

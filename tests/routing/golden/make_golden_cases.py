@@ -99,6 +99,11 @@ def rules_section() -> dict[str, Any]:
             "off_peak_by_mode": crowd.DEFAULT_OFF_PEAK_BY_MODE,
         },
         "badge_order": list(BADGE_ORDER),
+        "walk_rule": (
+            "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke "
+            "titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan "
+            "(route_id state tidak kosong). Edge dari titik awal selalu boleh."
+        ),
         "minutes_tolerance": MINUTES_TOLERANCE,
     }
 

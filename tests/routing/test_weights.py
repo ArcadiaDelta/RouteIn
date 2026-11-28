@@ -3,7 +3,15 @@
 import pytest
 
 from backend.routing.fares import FareConfig
-from backend.routing.models import DRIVE, WALK, Edge, FareZone, SearchState
+from backend.routing.models import (
+    ACCESS_END,
+    ACCESS_START,
+    DRIVE,
+    WALK,
+    Edge,
+    FareZone,
+    SearchState,
+)
 from backend.routing.weights import (
     BUS_OFF_PEAK_MULTIPLIER,
     BUS_PEAK_MULTIPLIER,
@@ -13,6 +21,7 @@ from backend.routing.weights import (
     cheapest_step,
     fastest_step,
     fewest_transfers_step,
+    is_edge_allowed,
     least_crowded_step,
     pending_krl_fare,
     step_fare,
@@ -110,6 +119,20 @@ def test_cheapest_step_puts_rupiah_before_minutes(trip: TripContext) -> None:
     step = cheapest_step(trip)
     cost, _ = step(AT_A_ON_KRL_L1, WALK_EDGE)
     assert cost == 5_000 * FARE_WEIGHT + 4.0
+
+
+def test_walk_transfer_only_right_after_alighting() -> None:
+    assert is_edge_allowed(AT_A_ON_KRL_L1, WALK_EDGE)  # baru turun KRL → boleh
+    assert not is_edge_allowed(AT_A_ON_FOOT, WALK_EDGE)  # sudah jalan kaki → tidak
+    assert is_edge_allowed(AT_A_ON_FOOT, KRL_EDGE)  # naik kendaraan selalu boleh
+
+
+def test_access_edges_rule() -> None:
+    start = Edge("O", "A", WALK, None, 0.5, 6.0, access_role=ACCESS_START)
+    end = Edge("A", "D", DRIVE, None, 2.0, 6.0, access_role=ACCESS_END)
+    assert is_edge_allowed(AT_A_ON_FOOT, start)  # dari titik awal selalu boleh
+    assert not is_edge_allowed(AT_A_ON_FOOT, end)  # ke tujuan tanpa naik → tidak
+    assert is_edge_allowed(AT_A_ON_KRL_L1, end)  # ke tujuan setelah turun → boleh
 
 
 def test_boarding_penalty_only_when_boarding() -> None:
