@@ -35,9 +35,15 @@ BUS_PEAK_MULTIPLIER = 3.0
 
 # --- Tarif ---
 TJ_MODES = frozenset({"brt", "metrotrans"})
-# Biaya termurah = rupiah × FARE_WEIGHT + menit. Selama perjalanan < 1.000 menit,
-# waktu hanya menjadi tie-break dan tidak pernah mengalahkan selisih Rp1.
-FARE_WEIGHT = 1_000
+# Biaya termurah (dalam rupiah) = tarif + nilai waktu + penalti tiap naik kendaraan.
+# Dulu: rupiah × 1.000 + menit, sehingga hemat Rp1 selalu menang berapa pun
+# tambahan waktunya → di data asli muncul rute 4–7 jam dengan 8 kali transit
+# Mikrotrans gratis demi hemat Rp3.000, dan pencariannya lambat.
+# Rp50/menit (= Rp3.000/jam) sengaja kecil: tarif tetap yang paling menentukan,
+# tetapi memutar 1 jam lebih lama hanya sepadan bila hemat > Rp3.000.
+CHEAPEST_TIME_VALUE_IDR_PER_MIN = 50
+# Setiap naik kendaraan "dihargai" Rp1.000 (repot menunggu, pindah halte).
+CHEAPEST_BOARDING_PENALTY_IDR = 1_000
 
 # --- Paling sedikit transit & paling lengang ---
 # Penalti diberikan setiap kali NAIK kendaraan (lihat `boarding_penalty`).
@@ -217,15 +223,23 @@ def fastest_step(trip: TripContext) -> StepFunction:
 
 
 def cheapest_step(trip: TripContext) -> StepFunction:
-    """Step function kategori termurah: biaya = rupiah × FARE_WEIGHT + menit.
+    """Step function kategori termurah, semua dalam rupiah:
 
-    Catatan: tarif KRL ditagih saat tap-out, jadi pencarian harus berakhir dengan
-    edge non-KRL. Planner selalu begitu (edge terakhir menuju `__destination__`).
+        tarif + Rp50 × menit + Rp1.000 setiap naik kendaraan
+
+    Contoh: Rp3.500 / 60 menit (= Rp7.500 + penalti) tetap mengalahkan
+    Rp14.000 / 40 menit (= Rp16.000 + penalti), tetapi rute gratis 276 menit
+    dengan 9 kali naik (= Rp22.800) kalah dari MRT Rp14.000 / 36 menit.
+
+    Catatan: tarif kereta ditagih saat tap-out, jadi pencarian harus berakhir
+    dengan edge non-kereta. Planner selalu begitu (edge terakhir ke tujuan).
     """
 
     def step(state: SearchState, edge: Edge) -> tuple[float, FareZone | None]:
         rupiah, zone = step_fare(state, edge, trip)
-        return rupiah * FARE_WEIGHT + step_minutes(state, edge, trip), zone
+        time_cost = CHEAPEST_TIME_VALUE_IDR_PER_MIN * step_minutes(state, edge, trip)
+        penalty = boarding_penalty(state, edge, CHEAPEST_BOARDING_PENALTY_IDR)
+        return rupiah + time_cost + penalty, zone
 
     return step
 

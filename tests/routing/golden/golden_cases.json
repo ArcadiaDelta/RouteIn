@@ -31,7 +31,8 @@
   ],
   "bus_off_peak_multiplier": 1.5,
   "bus_peak_multiplier": 3.0,
-  "fare_weight": 1000,
+  "cheapest_time_value_idr_per_min": 50,
+  "cheapest_boarding_penalty_idr": 1000,
   "transfer_penalty": 10000,
   "least_crowded_transfer_penalty_min": 5.0,
   "tj_modes": [
@@ -3050,8 +3051,7 @@
    "expected_itineraries": [
     {
      "badges": [
-      "fastest",
-      "cheapest"
+      "fastest"
      ],
      "total_min": 35.7392,
      "total_fare_idr": 3000,
@@ -3090,6 +3090,7 @@
     },
     {
      "badges": [
+      "cheapest",
       "fewest_transfers",
       "least_crowded"
      ],
@@ -3170,8 +3171,7 @@
    "expected_itineraries": [
     {
      "badges": [
-      "fastest",
-      "cheapest"
+      "fastest"
      ],
      "total_min": 35.7392,
      "total_fare_idr": 3000,
@@ -3210,6 +3210,7 @@
     },
     {
      "badges": [
+      "cheapest",
       "fewest_transfers",
       "least_crowded"
      ],
@@ -3290,8 +3291,7 @@
    "expected_itineraries": [
     {
      "badges": [
-      "fastest",
-      "cheapest"
+      "fastest"
      ],
      "total_min": 35.7392,
      "total_fare_idr": 3000,
@@ -3330,6 +3330,7 @@
     },
     {
      "badges": [
+      "cheapest",
       "fewest_transfers",
       "least_crowded"
      ],
