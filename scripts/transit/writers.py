@@ -1,0 +1,349 @@
+"""Menulis hasil olahan ke tiga bentuk keluaran.
+
+1. GeoJSON untuk peta aplikasi (`transit_routes.geojson`, `transit_stops.geojson`).
+2. Database SQLite untuk Room di aplikasi (`routein_transit.db`, Blueprint §8.2).
+3. `network.json` untuk mesin rute Python (format `backend.routing.graph`).
+"""
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+from backend.routing.crowd import DEFAULT_PEAK_BY_MODE, NEUTRAL_MULTIPLIER
+from backend.routing.geo import find_close_pairs
+from backend.routing.graph import MAX_WALK_TRANSFER_KM, walk_minutes
+from backend.routing.models import Stop
+from scripts.transit.gtfs import SECONDS_PER_HOUR, SECONDS_PER_MINUTE, GtfsFeed
+from scripts.transit.network import (
+    RouteVariant,
+    Segment,
+    distance_m,
+    route_group,
+    route_operating_window_s,
+    serving_variants,
+    used_stop_ids,
+    variant_geometry,
+)
+from scripts.transit.simplify import douglas_peucker
+
+COORD_DECIMALS = 6  # ±0,1 m, cukup untuk peta
+STOP_TYPE_BUS = "BUS_STOP"
+RAIL_OR_BRT_MODES = frozenset({"krl", "mrt", "lrt", "brt"})
+# Operasi ≥ 23,5 jam dianggap layanan 24 jam (AMARI).
+TWENTY_FOUR_HOUR_MIN_S = int(23.5 * SECONDS_PER_HOUR)
+HOURS_PER_DAY = 24
+
+# Skema harus SAMA PERSIS dengan entity Room di aplikasi (nama kolom, tipe,
+# NOT NULL, primary key). Kalau berbeda, Room menolak database ini saat dibuka.
+SCHEMA_SQL = """
+CREATE TABLE transit_routes (
+    id TEXT NOT NULL PRIMARY KEY,
+    shortCode TEXT NOT NULL,
+    name TEXT NOT NULL,
+    "group" TEXT NOT NULL,
+    subType TEXT NOT NULL,
+    colorHex TEXT NOT NULL,
+    startTerminus TEXT NOT NULL,
+    endTerminus TEXT NOT NULL,
+    operatingHours TEXT NOT NULL,
+    baseFareIdr INTEGER NOT NULL,
+    headwayMinutes REAL NOT NULL,
+    isAmari24h INTEGER NOT NULL,
+    geojsonCoords TEXT NOT NULL
+);
+CREATE TABLE stations_haltes (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    type TEXT NOT NULL,
+    lat REAL NOT NULL,
+    lng REAL NOT NULL,
+    servingRouteIdsJson TEXT NOT NULL,
+    isCoveredSkybridge INTEGER NOT NULL,
+    wagonBestCarsJson TEXT,
+    wagonWomenCarsJson TEXT,
+    wagonTipText TEXT
+);
+CREATE TABLE graph_edges (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    fromStopId TEXT NOT NULL,
+    toStopId TEXT NOT NULL,
+    routeId TEXT,
+    durationMin REAL NOT NULL,
+    distanceMeters INTEGER NOT NULL,
+    isCovered INTEGER NOT NULL,
+    isRailOrBrt INTEGER NOT NULL,
+    peakCrowdFactor REAL NOT NULL
+);
+CREATE TABLE train_schedules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+    trainNo TEXT NOT NULL,
+    operator TEXT NOT NULL,
+    lineId TEXT NOT NULL,
+    lineName TEXT NOT NULL,
+    colorHex TEXT NOT NULL,
+    stationId TEXT NOT NULL,
+    stationName TEXT NOT NULL,
+    destination TEXT NOT NULL,
+    departureTime TEXT NOT NULL,
+    platform TEXT,
+    isLastTrain INTEGER NOT NULL
+);
+"""
+
+
+# --- Bagian bersama ---
+
+
+def simplified_lon_lat(feed: GtfsFeed, variant: RouteVariant) -> list[list[float]]:
+    """Jalur varian yang sudah disederhanakan, dalam urutan GeoJSON [lon, lat]."""
+    simplified = douglas_peucker(variant_geometry(feed, variant))
+    return [
+        [round(lon, COORD_DECIMALS), round(lat, COORD_DECIMALS)]
+        for lat, lon in simplified
+    ]
+
+
+def walk_transfers(feed: GtfsFeed, stop_ids: list[str]) -> list[tuple[str, str, float]]:
+    """Pasangan halte berjarak ≤ 400 m (aturan yang sama dengan mesin rute)."""
+    stops = [
+        Stop(s, feed.stops[s].name, feed.stops[s].lat, feed.stops[s].lon)
+        for s in stop_ids
+    ]
+    pairs = find_close_pairs(stops, MAX_WALK_TRANSFER_KM)
+    return sorted((a.id, b.id, distance) for a, b, distance in pairs)
+
+
+def _format_hhmm(seconds: int) -> str:
+    hours = seconds // SECONDS_PER_HOUR % HOURS_PER_DAY
+    minutes = seconds % SECONDS_PER_HOUR // SECONDS_PER_MINUTE
+    return f"{hours:02d}:{minutes:02d}"
+
+
+def _write_json(path: Path, content: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = json.dumps(content, ensure_ascii=False, separators=(",", ":"))
+    path.write_text(text, encoding="utf-8")
+
+
+# --- 1. GeoJSON ---
+
+
+def write_routes_geojson(
+    path: Path, feed: GtfsFeed, variants: list[RouteVariant]
+) -> None:
+    """Satu garis per varian rute. `offset_index` sementara 0 (garis paralel menyusul)."""
+    features = []
+    for variant in variants:
+        route = variant.route
+        features.append(
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "LineString",
+                    "coordinates": simplified_lon_lat(feed, variant),
+                },
+                "properties": {
+                    "id": variant.variant_id,
+                    "route_id": route.route_id,
+                    "short_name": route.short_name,
+                    "name": route.long_name,
+                    "group": route_group(variant.mode),
+                    "sub_type": route.category,
+                    "mode": variant.mode,
+                    "color": route.color,
+                    "text_color": route.text_color,
+                    "offset_index": 0.0,
+                },
+            }
+        )
+    _write_json(path, {"type": "FeatureCollection", "features": features})
+
+
+def write_stops_geojson(
+    path: Path, feed: GtfsFeed, variants: list[RouteVariant]
+) -> None:
+    """Satu titik per halte yang dilewati minimal satu rute."""
+    serving = serving_variants(variants)
+    features = []
+    for stop_id in used_stop_ids(variants):
+        stop = feed.stops[stop_id]
+        features.append(
+            {
+                "type": "Feature",
+                "geometry": {
+                    "type": "Point",
+                    "coordinates": [
+                        round(stop.lon, COORD_DECIMALS),
+                        round(stop.lat, COORD_DECIMALS),
+                    ],
+                },
+                "properties": {
+                    "id": stop_id,
+                    "name": stop.name,
+                    "type": STOP_TYPE_BUS,
+                    "parent_station": stop.parent_station,
+                    "route_ids": serving[stop_id],
+                },
+            }
+        )
+    _write_json(path, {"type": "FeatureCollection", "features": features})
+
+
+# --- 2. SQLite untuk Room ---
+
+
+def _route_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
+    rows = []
+    for variant in variants:
+        route = variant.route
+        window = route_operating_window_s(feed, route.route_id)
+        hours = f"{_format_hhmm(window[0])}-{_format_hhmm(window[1])}" if window else ""
+        is_24h = window is not None and window[1] - window[0] >= TWENTY_FOUR_HOUR_MIN_S
+        rows.append(
+            (
+                variant.variant_id,
+                route.short_name,
+                route.long_name,
+                route_group(variant.mode),
+                route.category,
+                route.color,
+                feed.stops[variant.stop_ids[0]].name,
+                feed.stops[variant.stop_ids[-1]].name,
+                hours,
+                variant.fare_idr,
+                round(variant.headway_min, 2),
+                int(is_24h),
+                json.dumps(simplified_lon_lat(feed, variant), separators=(",", ":")),
+            )
+        )
+    return rows
+
+
+def _stop_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
+    serving = serving_variants(variants)
+    return [
+        (
+            stop_id,
+            feed.stops[stop_id].name,
+            STOP_TYPE_BUS,
+            feed.stops[stop_id].lat,
+            feed.stops[stop_id].lon,
+            json.dumps(serving[stop_id]),
+            0,  # isCoveredSkybridge: belum ada datanya
+            None,  # data posisi gerbong hanya untuk stasiun kereta
+            None,
+            None,
+        )
+        for stop_id in used_stop_ids(variants)
+    ]
+
+
+def _edge_rows(
+    segments: list[Segment], walks: list[tuple[str, str, float]]
+) -> list[tuple]:
+    rows = [
+        (
+            seg.from_stop,
+            seg.to_stop,
+            seg.variant_id,
+            round(seg.travel_min, 3),
+            distance_m(seg.distance_km),
+            0,
+            int(seg.mode in RAIL_OR_BRT_MODES),
+            DEFAULT_PEAK_BY_MODE.get(seg.mode, NEUTRAL_MULTIPLIER),
+        )
+        for seg in segments
+    ]
+    for a, b, distance in walks:  # jalan kaki dua arah, routeId kosong
+        minutes = round(walk_minutes(distance), 3)
+        for start, end in ((a, b), (b, a)):
+            rows.append(
+                (
+                    start,
+                    end,
+                    None,
+                    minutes,
+                    distance_m(distance),
+                    0,
+                    0,
+                    NEUTRAL_MULTIPLIER,
+                )
+            )
+    return rows
+
+
+def write_sqlite(
+    path: Path,
+    feed: GtfsFeed,
+    variants: list[RouteVariant],
+    segments: list[Segment],
+    walks: list[tuple[str, str, float]],
+) -> None:
+    """Tulis database baru (file lama ditimpa)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.unlink(missing_ok=True)
+    connection = sqlite3.connect(path)
+    try:
+        connection.executescript(SCHEMA_SQL)
+        connection.executemany(
+            "INSERT INTO transit_routes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            _route_rows(feed, variants),
+        )
+        connection.executemany(
+            "INSERT INTO stations_haltes VALUES (?,?,?,?,?,?,?,?,?,?)",
+            _stop_rows(feed, variants),
+        )
+        connection.executemany(
+            "INSERT INTO graph_edges (fromStopId, toStopId, routeId, durationMin, "
+            "distanceMeters, isCovered, isRailOrBrt, peakCrowdFactor) "
+            "VALUES (?,?,?,?,?,?,?,?)",
+            _edge_rows(segments, walks),
+        )
+        connection.commit()
+        connection.execute("VACUUM")  # perkecil ukuran file
+    finally:
+        connection.close()
+
+
+# --- 3. network.json untuk mesin rute Python ---
+
+
+def write_network_json(
+    path: Path,
+    feed: GtfsFeed,
+    variants: list[RouteVariant],
+    segments: list[Segment],
+) -> None:
+    """Graf dalam format `backend.routing.graph.load_network`.
+
+    Transfer jalan kaki tidak ditulis: mesin rute menghitungnya sendiri.
+    """
+    modes_at_stop: dict[str, set[str]] = {}
+    for variant in variants:
+        for stop_id in variant.stop_ids:
+            modes_at_stop.setdefault(stop_id, set()).add(variant.mode)
+
+    stops = [
+        {
+            "id": stop_id,
+            "name": feed.stops[stop_id].name,
+            "lat": feed.stops[stop_id].lat,
+            "lon": feed.stops[stop_id].lon,
+            "modes": sorted(modes_at_stop[stop_id]),
+        }
+        for stop_id in used_stop_ids(variants)
+    ]
+    route_segments = [
+        {
+            "route_id": seg.variant_id,
+            "mode": seg.mode,
+            "from_stop": seg.from_stop,
+            "to_stop": seg.to_stop,
+            "distance_km": round(seg.distance_km, 4),
+            "travel_min": round(seg.travel_min, 3),
+            "headway_min": round(seg.headway_min, 2),
+        }
+        for seg in segments
+    ]
+    _write_json(path, {"stops": stops, "route_segments": route_segments})
