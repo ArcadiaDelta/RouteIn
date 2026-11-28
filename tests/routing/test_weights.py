@@ -16,7 +16,8 @@ from backend.routing.models import (
 from backend.routing.weights import (
     BUS_OFF_PEAK_MULTIPLIER,
     BUS_PEAK_MULTIPLIER,
-    FARE_WEIGHT,
+    CHEAPEST_BOARDING_PENALTY_IDR,
+    CHEAPEST_TIME_VALUE_IDR_PER_MIN,
     TripContext,
     boarding_penalty,
     cheapest_step,
@@ -116,10 +117,16 @@ def test_drive_access_is_free_and_outside_paid_area(trip: TripContext) -> None:
     assert step_fare(AT_A_ON_FOOT, DRIVE_EDGE, trip) == (0, None)
 
 
-def test_cheapest_step_puts_rupiah_before_minutes(trip: TripContext) -> None:
+def test_cheapest_step_cost_in_rupiah(trip: TripContext) -> None:
     step = cheapest_step(trip)
+    # Turun KRL lalu jalan kaki 4 menit: tarif KRL Rp5.000 + 4 menit × Rp50.
     cost, _ = step(AT_A_ON_KRL_L1, WALK_EDGE)
-    assert cost == 5_000 * FARE_WEIGHT + 4.0
+    assert cost == 5_000 + 4.0 * CHEAPEST_TIME_VALUE_IDR_PER_MIN
+    # Naik KRL (tap-in Rp0): tunggu 5 + jalan 25 menit, ditambah penalti naik.
+    cost, _ = step(AT_A_ON_FOOT, KRL_EDGE)
+    assert (
+        cost == 30.0 * CHEAPEST_TIME_VALUE_IDR_PER_MIN + CHEAPEST_BOARDING_PENALTY_IDR
+    )
 
 
 def test_walk_transfer_only_right_after_alighting() -> None:
