@@ -3,6 +3,7 @@
 import pytest
 
 from backend.routing.fares import FareConfig
+from backend.routing.graph import RailDistance
 from backend.routing.models import (
     ACCESS_END,
     ACCESS_START,
@@ -23,7 +24,7 @@ from backend.routing.weights import (
     fewest_transfers_step,
     is_edge_allowed,
     least_crowded_step,
-    pending_krl_fare,
+    pending_rail_fare,
     step_fare,
     traffic_multiplier,
     wait_minutes,
@@ -38,7 +39,7 @@ WALK_EDGE = Edge("A", "B", WALK, None, 0.3, 4.0)
 DRIVE_EDGE = Edge("A", "B", DRIVE, None, 2.0, 6.0)
 
 # Penumpang tap-in di X; jarak KRL terpendek X → A = 40 km (tarif Rp5.000).
-KRL_TABLE = {"X": {"X": 0.0, "A": 40.0}}
+KRL_TABLE = {"krl": {"X": {"X": RailDistance(0.0, 0), "A": RailDistance(40.0, 3)}}}
 IN_KRL_FROM_X = FareZone("krl", tap_in_stop="X")
 
 AT_A_ON_FOOT = SearchState("A", route_id=None, fare_zone=None)
@@ -48,7 +49,7 @@ AT_A_ON_KRL_L2 = SearchState("A", route_id="KRL-L2", fare_zone=IN_KRL_FROM_X)
 
 @pytest.fixture
 def trip() -> TripContext:
-    return TripContext(hour=10, fare_config=FareConfig(), krl_km_between=KRL_TABLE)
+    return TripContext(hour=10, fare_config=FareConfig(), rail_between=KRL_TABLE)
 
 
 def test_wait_only_when_boarding() -> None:
@@ -100,9 +101,9 @@ def test_krl_to_tj_pays_both(trip: TripContext) -> None:
     assert zone == FareZone("tj", paid_idr=3_500)
 
 
-def test_pending_krl_fare(trip: TripContext) -> None:
-    assert pending_krl_fare(AT_A_ON_KRL_L1, trip) == 5_000
-    assert pending_krl_fare(AT_A_ON_FOOT, trip) == 0
+def test_pending_rail_fare(trip: TripContext) -> None:
+    assert pending_rail_fare(AT_A_ON_KRL_L1, trip) == 5_000
+    assert pending_rail_fare(AT_A_ON_FOOT, trip) == 0
 
 
 def test_walking_then_tj_pays_again(trip: TripContext) -> None:

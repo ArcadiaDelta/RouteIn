@@ -13,7 +13,7 @@ from typing import Any
 from backend.routing.crowd import DEFAULT_PEAK_BY_MODE, NEUTRAL_MULTIPLIER
 from backend.routing.geo import find_close_pairs
 from backend.routing.graph import MAX_WALK_TRANSFER_KM, walk_minutes
-from backend.routing.models import Stop
+from backend.routing.models import RAIL_MODES, Stop
 from scripts.transit.gtfs import SECONDS_PER_HOUR, SECONDS_PER_MINUTE, GtfsFeed
 from scripts.transit.network import (
     RouteVariant,
@@ -29,7 +29,8 @@ from scripts.transit.simplify import douglas_peucker
 
 COORD_DECIMALS = 6  # ±0,1 m, cukup untuk peta
 STOP_TYPE_BUS = "BUS_STOP"
-RAIL_OR_BRT_MODES = frozenset({"krl", "mrt", "lrt", "brt"})
+STOP_TYPE_TRAIN = "TRAIN_STATION"
+RAIL_OR_BRT_MODES = RAIL_MODES | {"brt"}
 # Operasi ≥ 23,5 jam dianggap layanan 24 jam (AMARI).
 TWENTY_FOUR_HOUR_MIN_S = int(23.5 * SECONDS_PER_HOUR)
 HOURS_PER_DAY = 24
@@ -114,6 +115,17 @@ def walk_transfers(feed: GtfsFeed, stop_ids: list[str]) -> list[tuple[str, str, 
     return sorted((a.id, b.id, distance) for a, b, distance in pairs)
 
 
+def stop_types(variants: list[RouteVariant]) -> dict[str, str]:
+    """Jenis tiap halte: TRAIN_STATION bila dilayani kereta, selain itu BUS_STOP."""
+    types: dict[str, str] = {}
+    for variant in variants:
+        is_train = variant.mode in RAIL_MODES
+        for stop_id in variant.stop_ids:
+            if is_train or stop_id not in types:
+                types[stop_id] = STOP_TYPE_TRAIN if is_train else STOP_TYPE_BUS
+    return types
+
+
 def _format_hhmm(seconds: int) -> str:
     hours = seconds // SECONDS_PER_HOUR % HOURS_PER_DAY
     minutes = seconds % SECONDS_PER_HOUR // SECONDS_PER_MINUTE
@@ -165,6 +177,7 @@ def write_stops_geojson(
 ) -> None:
     """Satu titik per halte yang dilewati minimal satu rute."""
     serving = serving_variants(variants)
+    types = stop_types(variants)
     features = []
     for stop_id in used_stop_ids(variants):
         stop = feed.stops[stop_id]
@@ -181,7 +194,7 @@ def write_stops_geojson(
                 "properties": {
                     "id": stop_id,
                     "name": stop.name,
-                    "type": STOP_TYPE_BUS,
+                    "type": types[stop_id],
                     "parent_station": stop.parent_station,
                     "route_ids": serving[stop_id],
                 },
@@ -222,11 +235,12 @@ def _route_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
 
 def _stop_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
     serving = serving_variants(variants)
+    types = stop_types(variants)
     return [
         (
             stop_id,
             feed.stops[stop_id].name,
-            STOP_TYPE_BUS,
+            types[stop_id],
             feed.stops[stop_id].lat,
             feed.stops[stop_id].lon,
             json.dumps(serving[stop_id]),

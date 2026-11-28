@@ -31,5 +31,5 @@ def off_peak_trip(fare_config: FareConfig, mini_graph: TransitGraph) -> TripCont
     return TripContext(
         hour=OFF_PEAK_HOUR,
         fare_config=fare_config,
-        krl_km_between=mini_graph.krl_km_between,
+        rail_between=mini_graph.rail_between,
     )

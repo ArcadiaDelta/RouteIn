@@ -47,7 +47,7 @@ def two_option_graph() -> TransitGraph:
 
 
 def _trip(graph: TransitGraph, hour: int, crowd: CrowdConfig) -> TripContext:
-    return TripContext(hour, FareConfig(), graph.krl_km_between, crowd)
+    return TripContext(hour, FareConfig(), graph.rail_between, crowd)
 
 
 def _routes(

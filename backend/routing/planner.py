@@ -17,6 +17,7 @@ from backend.routing.itinerary import build_itinerary
 from backend.routing.models import (
     ACCESS_END,
     ACCESS_START,
+    RAIL_MODES,
     AccessRole,
     Edge,
     Itinerary,
@@ -38,6 +39,8 @@ REROUTE_TEMPLATE = "Dialihkan via {chosen} untuk menghindari macet di sekitar {n
 REROUTE_SEPARATOR = "; "
 # Peringatan macet hanya bila halte terdekat lebih lambat > 3 menit (Blueprint §7.2).
 REROUTE_MIN_SAVING_MIN = 3.0
+# Selain 3 halte terdekat, ikutkan maks. 2 stasiun kereta terdekat sebagai kandidat.
+RAIL_CANDIDATE_COUNT = 2
 
 # Kategori yang dicari: (badge, pembuat step function). Badge harus ada di
 # dedupe.BADGE_ORDER.
@@ -86,18 +89,32 @@ class RequestGraph:
         return self.base.outgoing(stop_id) + self.extra_edges_from.get(stop_id, [])
 
 
+def candidate_stops(graph: TransitGraph, point: Point) -> list[Stop]:
+    """Halte kandidat di sekitar `point`, terurut dari yang terdekat.
+
+    = 3 halte apa pun yang terdekat, **ditambah** maks. 2 stasiun kereta terdekat,
+    semuanya dalam 2,5 km. Tanpa tambahan stasiun, halte bus yang sangat rapat
+    di Jakarta selalu mengisi ketiga tempat dan stasiun kereta tidak pernah dipilih.
+    """
+    all_stops = graph.stops.values()
+    nearby = nearest_stops(all_stops, point.lat, point.lon)
+    stations = [stop for stop in all_stops if RAIL_MODES.intersection(stop.modes)]
+    nearby += nearest_stops(stations, point.lat, point.lon, count=RAIL_CANDIDATE_COUNT)
+
+    unique = {stop.id: (stop, distance) for stop, distance in nearby}
+    return [stop for stop, _ in sorted(unique.values(), key=lambda pair: pair[1])]
+
+
 async def find_candidates(
     graph: TransitGraph, point: Point, access: AccessProvider, *, to_stop: bool
 ) -> list[Candidate]:
-    """Halte terdekat (maks. 3 dalam 2,5 km) dari `point`, terurut dari yang terdekat.
+    """Halte kandidat dari `point` (lihat `candidate_stops`) beserta aksesnya.
 
     Perkiraan akses ke semua kandidat diminta **bersamaan** (`asyncio.gather`),
-    jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan tiga.
+    jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan lima.
     `to_stop=True` untuk sisi awal (titik → halte), False untuk sisi tujuan.
     """
-    nearby = [
-        stop for stop, _ in nearest_stops(graph.stops.values(), point.lat, point.lon)
-    ]
+    nearby = candidate_stops(graph, point)
     estimates = await asyncio.gather(
         *(access.estimate(point.lat, point.lon, s, to_stop=to_stop) for s in nearby)
     )

@@ -180,7 +180,7 @@ def build_case(
 ) -> dict[str, Any]:
     """Jalankan mesin Python untuk satu kasus dan susun hasilnya."""
     recorder = RecordingAccess(inner_access)
-    trip = TripContext(hour, FareConfig(), transit_graph.krl_km_between)
+    trip = TripContext(hour, FareConfig(), transit_graph.rail_between)
     itineraries = asyncio.run(
         plan_trip(transit_graph, origin, destination, trip, recorder)
     )

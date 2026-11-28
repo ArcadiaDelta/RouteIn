@@ -7,7 +7,21 @@ aman dipakai sebagai kunci dict dan tidak berubah diam-diam di tengah pencarian.
 from dataclasses import dataclass, field
 from typing import Literal
 
-Mode = Literal["krl", "brt", "metrotrans", "mikrotrans", "walk", "drive"]
+Mode = Literal[
+    "krl",
+    "mrt",
+    "lrt",  # LRT Jabodebek (KAI)
+    "lrt_jakarta",
+    "brt",
+    "metrotrans",
+    "mikrotrans",
+    "walk",
+    "drive",
+]
+
+# Sistem rel: tarif dihitung saat tap-out dari stasiun tap-in (bukan per naik).
+# Ganti jalur di dalam sistem yang sama tidak bayar ulang; pindah sistem = tap-out.
+RAIL_MODES = frozenset({"krl", "mrt", "lrt", "lrt_jakarta"})
 
 WALK: Mode = "walk"
 # Akses berkendara (ojek/mobil) dari titik awal ke halte, atau dari halte ke tujuan.
@@ -65,8 +79,9 @@ class Edge:
 class FareZone:
     """Area berbayar tempat penumpang sedang berada (hanya untuk kategori termurah).
 
-    - `system == "krl"`: sudah tap-in KRL di stasiun `tap_in_stop`. Tarif KRL baru
-      dibayar saat tap-out, dari jarak terpendek tap-in → tap-out.
+    - `system` salah satu `RAIL_MODES` ("krl", "mrt", "lrt", "lrt_jakarta"):
+      sudah tap-in di stasiun `tap_in_stop`. Tarifnya baru dibayar saat tap-out,
+      dari jarak/jumlah stasiun terpendek tap-in → tap-out.
     - `system == "tj"`: sudah bayar Transjakarta dan belum keluar halte;
       `paid_idr` = tarif tertinggi yang sudah dibayar di area ini. Transfer ke
       rute bertarif ≤ `paid_idr` gratis; ke rute lebih mahal bayar penuh.
@@ -77,7 +92,7 @@ class FareZone:
     (beberapa tarif saja) jumlahnya terbatas.
     """
 
-    system: Literal["krl", "tj"]
+    system: str  # salah satu RAIL_MODES, atau "tj"
     tap_in_stop: str | None = None
     paid_idr: int = 0
 

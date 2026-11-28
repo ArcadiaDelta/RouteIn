@@ -182,7 +182,7 @@ def test_network_json_works_with_routing_engine(built: tuple[Path, Path]) -> Non
     """Hasil skrip bisa langsung dipakai mesin rute Python."""
     _, network = built
     graph = build_graph(*load_network(network))
-    trip = TripContext(10, FareConfig(), graph.krl_km_between)
+    trip = TripContext(10, FareConfig(), graph.rail_between)
 
     # Dari halte ke halte: harus naik BRT 1 arah 0 (A → B → C).
     result = find_path(graph, "A", "C", fastest_step(trip))
