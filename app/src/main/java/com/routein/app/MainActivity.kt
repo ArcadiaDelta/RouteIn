@@ -21,11 +21,16 @@ import com.routein.app.ui.explore.ExploreMapScreen
 import com.routein.app.ui.navigation.BottomNavBar
 import com.routein.app.ui.pathfinder.PathfinderScreen
 import com.routein.app.ui.pathfinder.PathfinderViewModel
+import com.routein.app.ui.pathfinder.FavoriteDialogView
+import androidx.compose.runtime.LaunchedEffect
 import com.routein.app.ui.route.ActiveRouteScreen
 import com.routein.app.ui.settings.SettingsScreen
 import com.routein.app.ui.state.MainTab
 import com.routein.app.ui.state.MainViewModel
 import com.routein.app.ui.theme.RouteInTheme
+import com.routein.app.ui.theme.SurfaceChip
+import com.routein.app.ui.theme.TextPrimary
+import androidx.compose.material3.Snackbar
 
 class MainActivity : ComponentActivity() {
 
@@ -43,9 +48,32 @@ class MainActivity : ComponentActivity() {
                 val pathfinderState by pathfinderViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
+                // Pesan favorit ("Disimpan ke favorit", dll.) sebagai snackbar.
+                LaunchedEffect(pathfinderState.message) {
+                    val message = pathfinderState.message ?: return@LaunchedEffect
+                    // Reset setelah snackbar selesai; reset lebih awal akan membatalkan efek ini.
+                    snackbarHostState.showSnackbar(message)
+                    pathfinderViewModel.messageShown()
+                }
+                pathfinderState.favoriteDialog?.let { dialog ->
+                    FavoriteDialogView(
+                        dialog = dialog,
+                        onConfirm = pathfinderViewModel::confirmFavoriteDialog,
+                        onDismiss = pathfinderViewModel::dismissFavoriteDialog,
+                    )
+                }
+
                 Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState) { data ->
+                            Snackbar(
+                                snackbarData = data,
+                                containerColor = SurfaceChip,
+                                contentColor = TextPrimary,
+                            )
+                        }
+                    },
                     bottomBar = {
                         BottomNavBar(
                             activeTab = uiState.activeTab,
@@ -75,6 +103,11 @@ class MainActivity : ComponentActivity() {
                                     onSwap = { pathfinderViewModel.swap() },
                                     onSelectRoute = { pathfinderViewModel.select(it) },
                                     onOpenSteps = { viewModel.selectTab(MainTab.PATHFINDER) },
+                                    onFavorite = {
+                                        val favorite = pathfinderState.currentFavorite
+                                        if (favorite == null) pathfinderViewModel.requestSaveFavorite()
+                                        else pathfinderViewModel.requestRenameFavorite(favorite)
+                                    },
                                 )
                             } else ExploreMapScreen(
                                 uiState = uiState,

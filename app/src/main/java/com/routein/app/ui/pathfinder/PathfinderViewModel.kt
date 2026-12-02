@@ -3,6 +3,11 @@ package com.routein.app.ui.pathfinder
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.routein.app.data.favorites.AddResult
+import com.routein.app.data.favorites.FavoritePlace
+import com.routein.app.data.favorites.FavoriteRoute
+import com.routein.app.data.favorites.FavoriteRoutes
+import com.routein.app.data.favorites.FavoritesRepository
 import com.routein.app.data.transit.TransitAssetRepository
 import com.routein.app.routing.HaversineAccessProvider
 import com.routein.app.routing.Itinerary
@@ -50,6 +55,39 @@ data class PathfinderUiState(
     val isRouteViewActive: Boolean = false,
     /** Garis & label peta per kartu rute (id kartu → tampilan). */
     val displays: Map<String, RouteDisplay> = emptyMap(),
+    /** Rute favorit tersimpan di HP, terakhir dipakai di atas. */
+    val favorites: List<FavoriteRoute> = emptyList(),
+    /** Halaman kelola favorit (daftar lengkap) sedang dibuka. */
+    val isManagingFavorites: Boolean = false,
+    /** Dialog simpan/ubah nama favorit yang sedang terbuka. */
+    val favoriteDialog: FavoriteDialog? = null,
+    /** Pesan singkat (mis. "Disimpan ke favorit"); dihapus setelah ditampilkan. */
+    val message: String? = null,
+) {
+    /** Favorit untuk pasangan asal–tujuan yang sedang dipilih, bila ada. */
+    val currentFavorite: FavoriteRoute?
+        get() {
+            val origin = origin ?: return null
+            val destination = destination ?: return null
+            return FavoriteRoutes.find(favorites, origin.toFavoritePlace(), destination.toFavoritePlace())
+        }
+}
+
+/** Dialog favorit: simpan pasangan asal–tujuan sekarang, atau ganti nama favorit lama. */
+sealed interface FavoriteDialog {
+    val suggestedLabel: String
+
+    data class Save(override val suggestedLabel: String) : FavoriteDialog
+    data class Rename(val favoriteId: Long, override val suggestedLabel: String) : FavoriteDialog
+}
+
+fun RouteEndpoint.toFavoritePlace() = FavoritePlace(id, name, coords.lat, coords.lon, type.name)
+
+fun FavoritePlace.toEndpoint() = RouteEndpoint(
+    id = id,
+    name = name,
+    coords = GeoPoint(lat, lon),
+    type = PlaceType.entries.firstOrNull { it.name == type } ?: PlaceType.RANDOM_POI,
 )
 
 private val WIB: ZoneId = ZoneId.of("Asia/Jakarta")
@@ -64,6 +102,7 @@ fun currentWibMinute(): Int = LocalTime.now(WIB).minute
  */
 class PathfinderViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = TransitAssetRepository(application)
+    private val favoritesRepository = FavoritesRepository(application)
     private val access = HaversineAccessProvider()
 
     private val _state = MutableStateFlow(PathfinderUiState())
@@ -76,6 +115,9 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
     private var searchJob: Job? = null
 
     init {
+        viewModelScope.launch {
+            favoritesRepository.favorites.collect { list -> _state.update { it.copy(favorites = list) } }
+        }
         viewModelScope.launch {
             try {
                 val loaded = repository.network()
@@ -171,6 +213,86 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
 
     fun closeRouteView() {
         _state.update { it.copy(isRouteViewActive = false) }
+    }
+
+    // --- Rute favorit ---
+
+    /** Buka dialog simpan untuk asal–tujuan sekarang (label awal "Asal → Tujuan"). */
+    fun requestSaveFavorite() {
+        val current = _state.value
+        val origin = current.origin ?: return
+        val destination = current.destination ?: return
+        val label = "${origin.name} → ${destination.name}".take(FavoriteRoutes.MAX_LABEL_LENGTH)
+        _state.update { it.copy(favoriteDialog = FavoriteDialog.Save(label)) }
+    }
+
+    fun requestRenameFavorite(favorite: FavoriteRoute) {
+        _state.update { it.copy(favoriteDialog = FavoriteDialog.Rename(favorite.id, favorite.label)) }
+    }
+
+    fun dismissFavoriteDialog() {
+        _state.update { it.copy(favoriteDialog = null) }
+    }
+
+    /** Tombol "Simpan" di dialog. */
+    fun confirmFavoriteDialog(label: String) {
+        val current = _state.value
+        when (val dialog = current.favoriteDialog ?: return) {
+            is FavoriteDialog.Rename -> viewModelScope.launch {
+                favoritesRepository.rename(dialog.favoriteId, label)
+                _state.update { it.copy(favoriteDialog = null, message = "Nama favorit diubah") }
+            }
+            is FavoriteDialog.Save -> {
+                val origin = current.origin ?: return
+                val destination = current.destination ?: return
+                viewModelScope.launch {
+                    val message = when (
+                        favoritesRepository.add(label, origin.toFavoritePlace(), destination.toFavoritePlace())
+                    ) {
+                        is AddResult.Added -> "⭐ Disimpan ke favorit"
+                        is AddResult.AlreadySaved -> "Rute ini sudah ada di favorit"
+                        AddResult.LimitReached -> "Favorit penuh (maks. ${FavoriteRoutes.MAX_FAVORITES}). Hapus salah satu dulu."
+                        AddResult.InvalidLabel -> "Nama favorit 1–${FavoriteRoutes.MAX_LABEL_LENGTH} karakter"
+                    }
+                    _state.update { it.copy(favoriteDialog = null, message = message) }
+                }
+            }
+        }
+    }
+
+    fun deleteFavorite(favorite: FavoriteRoute) {
+        viewModelScope.launch {
+            favoritesRepository.delete(favorite.id)
+            _state.update { it.copy(message = "\"${favorite.label}\" dihapus dari favorit") }
+        }
+    }
+
+    /** Favorit diketuk: isi asal–tujuan lalu hitung ulang rutenya (rute tidak disimpan). */
+    fun openFavorite(favorite: FavoriteRoute) {
+        _state.update {
+            it.copy(
+                origin = favorite.origin.toEndpoint(),
+                destination = favorite.destination.toEndpoint(),
+                editing = null,
+                query = "",
+                suggestions = emptyList(),
+                isManagingFavorites = false,
+            )
+        }
+        viewModelScope.launch { favoritesRepository.markUsed(favorite.id) }
+        maybeSearch()
+    }
+
+    fun openFavoritesManager() {
+        _state.update { it.copy(isManagingFavorites = true, editing = null, query = "", suggestions = emptyList()) }
+    }
+
+    fun closeFavoritesManager() {
+        _state.update { it.copy(isManagingFavorites = false) }
+    }
+
+    fun messageShown() {
+        _state.update { it.copy(message = null) }
     }
 
     fun stopName(stopId: String): String = when (stopId) {

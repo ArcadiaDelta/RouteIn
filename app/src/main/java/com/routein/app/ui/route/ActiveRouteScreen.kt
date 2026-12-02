@@ -27,6 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -82,6 +84,7 @@ fun ActiveRouteScreen(
     onSwap: () -> Unit,
     onSelectRoute: (String) -> Unit,
     onOpenSteps: () -> Unit,
+    onFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -111,6 +114,7 @@ fun ActiveRouteScreen(
             onBack = onBack,
             onEdit = onEdit,
             onSwap = onSwap,
+            onFavorite = onFavorite,
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(10.dp),
         )
 
@@ -131,8 +135,10 @@ private fun TopEndpointCard(
     onBack: () -> Unit,
     onEdit: (EndpointSide) -> Unit,
     onSwap: () -> Unit,
+    onFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val isFavorite = state.currentFavorite != null
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -150,6 +156,14 @@ private fun TopEndpointCard(
             Box(Modifier.padding(start = 4.dp).width(2.dp).height(6.dp).background(BorderStrong))
             EndpointLine(Color(0xFFEF4444), state.destination?.name ?: "Tujuan") { onEdit(EndpointSide.DESTINATION) }
         }
+        RoundIcon(onClick = onFavorite) {
+            Icon(
+                if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                contentDescription = if (isFavorite) "Ubah favorit" else "Simpan ke favorit",
+                tint = if (isFavorite) Color(0xFFFBBF24) else TextSecondary,
+            )
+        }
+        Spacer(Modifier.width(6.dp))
         RoundIcon(onClick = onSwap) {
             Icon(Icons.Filled.SwapVert, contentDescription = "Tukar asal dan tujuan", tint = AccentPrimary)
         }

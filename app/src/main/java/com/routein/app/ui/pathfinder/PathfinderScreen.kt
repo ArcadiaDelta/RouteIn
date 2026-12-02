@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.routein.app.data.favorites.FavoriteRoute
 import com.routein.app.routing.Dedupe
 import com.routein.app.routing.Itinerary
 import com.routein.app.routing.Leg
@@ -115,6 +116,16 @@ fun PathfinderScreen(
                     destination = state.destination,
                     onEdit = viewModel::startEditing,
                     onSwap = viewModel::swap,
+                    favoriteButton = {
+                        if (state.origin != null && state.destination != null) {
+                            FavoriteStarButton(
+                                favorite = state.currentFavorite,
+                                onSave = viewModel::requestSaveFavorite,
+                                onRename = viewModel::requestRenameFavorite,
+                                onDelete = viewModel::deleteFavorite,
+                            )
+                        }
+                    },
                 )
             }
             item {
@@ -123,6 +134,17 @@ fun PathfinderScreen(
                     onNow = viewModel::setDepartNow,
                     onPickTime = viewModel::setTime,
                 )
+            }
+            // Jalan pintas favorit hanya saat belum ada asal & tujuan, supaya hasil rute
+            // tidak terdorong ke bawah setelah pencarian.
+            if (state.favorites.isNotEmpty() && (state.origin == null || state.destination == null)) {
+                item {
+                    FavoritesSection(
+                        favorites = state.favorites,
+                        onOpen = viewModel::openFavorite,
+                        onSeeAll = viewModel::openFavoritesManager,
+                    )
+                }
             }
 
             when {
@@ -165,9 +187,22 @@ fun PathfinderScreen(
                 title = if (state.editing == EndpointSide.ORIGIN) "Titik awal" else "Tujuan",
                 query = state.query,
                 suggestions = state.suggestions,
+                favorites = state.favorites,
                 onQuery = viewModel::updateQuery,
                 onChoose = viewModel::choose,
+                onChooseFavorite = viewModel::openFavorite,
+                onManageFavorites = viewModel::openFavoritesManager,
                 onClose = viewModel::cancelEditing,
+            )
+        }
+
+        if (state.isManagingFavorites) {
+            FavoritesManageScreen(
+                favorites = state.favorites,
+                onOpen = viewModel::openFavorite,
+                onRename = viewModel::requestRenameFavorite,
+                onDelete = viewModel::deleteFavorite,
+                onClose = viewModel::closeFavoritesManager,
             )
         }
     }
@@ -190,6 +225,7 @@ private fun EndpointCard(
     destination: RouteEndpoint?,
     onEdit: (EndpointSide) -> Unit,
     onSwap: () -> Unit,
+    favoriteButton: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(SurfaceCard).padding(12.dp),
@@ -200,11 +236,14 @@ private fun EndpointCard(
             Box(Modifier.padding(start = 5.dp).width(2.dp).height(10.dp).background(BorderStrong))
             EndpointRow(DestinationDot, "Ke", destination, "Pilih tujuan") { onEdit(EndpointSide.DESTINATION) }
         }
-        Box(
-            modifier = Modifier.size(44.dp).clip(CircleShape).background(SurfaceChip).clickable(onClick = onSwap),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Filled.SwapVert, contentDescription = "Tukar asal dan tujuan", tint = AccentPrimary)
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            favoriteButton()
+            Box(
+                modifier = Modifier.size(44.dp).clip(CircleShape).background(SurfaceChip).clickable(onClick = onSwap),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.SwapVert, contentDescription = "Tukar asal dan tujuan", tint = AccentPrimary)
+            }
         }
     }
 }
@@ -644,8 +683,11 @@ private fun EndpointPicker(
     title: String,
     query: String,
     suggestions: List<RouteEndpoint>,
+    favorites: List<FavoriteRoute>,
     onQuery: (String) -> Unit,
     onChoose: (RouteEndpoint) -> Unit,
+    onChooseFavorite: (FavoriteRoute) -> Unit,
+    onManageFavorites: () -> Unit,
     onClose: () -> Unit,
 ) {
     val focus = remember { FocusRequester() }
@@ -695,6 +737,10 @@ private fun EndpointPicker(
             Text("Tidak ditemukan.", color = TextSecondary, fontSize = 13.sp, modifier = Modifier.padding(8.dp))
         }
         LazyColumn {
+            // Sebelum mengetik: tampilkan rute favorit (isi asal & tujuan sekaligus).
+            if (query.isBlank()) {
+                item { PickerFavorites(favorites, onChooseFavorite, onManageFavorites) }
+            }
             items(suggestions, key = { it.id }) { place ->
                 Row(
                     modifier = Modifier
