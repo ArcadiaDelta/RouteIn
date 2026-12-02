@@ -1,5 +1,6 @@
 package com.routein.app.ui.pathfinder
 
+import com.routein.app.ui.theme.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,8 +64,6 @@ import com.routein.app.ui.theme.SurfaceSheet
 import com.routein.app.ui.theme.TextPrimary
 import com.routein.app.ui.theme.TextSecondary
 
-internal val FavoriteGold = Color(0xFFFBBF24)
-private val DangerText = Color(0xFFFCA5A5)
 
 /** Jumlah favorit yang tampil sebagai jalan pintas di Pathfinder kosong. */
 internal const val FAVORITE_SHORTCUTS = 4
@@ -111,8 +110,8 @@ internal fun FavoriteStarButton(
                     onClick = { menuOpen = false; onRename(favorite) },
                 )
                 DropdownMenuItem(
-                    text = { Text("Hapus dari favorit", color = DangerText) },
-                    leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = DangerText) },
+                    text = { Text("Hapus dari favorit", color = AccentDanger) },
+                    leadingIcon = { Icon(Icons.Outlined.Delete, null, tint = AccentDanger) },
                     onClick = { menuOpen = false; onDelete(favorite) },
                 )
             }
@@ -275,7 +274,7 @@ internal fun FavoritesManageScreen(
                 ) {
                     FavoriteRow(favorite, onClick = { onOpen(favorite) }) {
                         IconAction(Icons.Outlined.Edit, "Ganti nama ${favorite.label}", TextSecondary) { onRename(favorite) }
-                        IconAction(Icons.Outlined.Delete, "Hapus ${favorite.label}", DangerText) { pendingDelete = favorite }
+                        IconAction(Icons.Outlined.Delete, "Hapus ${favorite.label}", AccentDanger) { pendingDelete = favorite }
                     }
                 }
             }
@@ -290,7 +289,7 @@ internal fun FavoritesManageScreen(
             text = { Text("${favorite.origin.name} → ${favorite.destination.name}", color = TextSecondary) },
             confirmButton = {
                 TextButton(onClick = { onDelete(favorite); pendingDelete = null }) {
-                    Text("Hapus", color = DangerText, fontWeight = FontWeight.Bold)
+                    Text("Hapus", color = AccentDanger, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = { TextButton(onClick = { pendingDelete = null }) { Text("Batal", color = TextSecondary) } },

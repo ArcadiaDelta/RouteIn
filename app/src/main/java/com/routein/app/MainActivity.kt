@@ -24,6 +24,10 @@ import com.routein.app.ui.pathfinder.PathfinderViewModel
 import com.routein.app.ui.pathfinder.FavoriteDialogView
 import androidx.compose.runtime.LaunchedEffect
 import com.routein.app.ui.route.ActiveRouteScreen
+import com.routein.app.ui.splash.RouteInSplash
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.routein.app.ui.settings.SettingsScreen
 import com.routein.app.ui.state.MainTab
 import com.routein.app.ui.state.MainViewModel
@@ -55,6 +59,12 @@ class MainActivity : ComponentActivity() {
                     snackbarHostState.showSnackbar(message)
                     pathfinderViewModel.messageShown()
                 }
+                // Layar utama (peta) baru dipasang saat splash mulai memudar, supaya animasi
+                // splash tidak berebut thread utama dengan pemuatan peta. Data transit tetap
+                // dimuat di latar sejak awal oleh PathfinderViewModel.
+                var showSplash by rememberSaveable { mutableStateOf(true) }
+                var showMain by rememberSaveable { mutableStateOf(false) }
+
                 pathfinderState.favoriteDialog?.let { dialog ->
                     FavoriteDialogView(
                         dialog = dialog,
@@ -63,7 +73,7 @@ class MainActivity : ComponentActivity() {
                     )
                 }
 
-                Scaffold(
+                if (showMain || !showSplash) Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     snackbarHost = {
                         SnackbarHost(snackbarHostState) { data ->
@@ -137,10 +147,21 @@ class MainActivity : ComponentActivity() {
                                 onToggleShowPois = { viewModel.toggleShowPois(it) },
                                 onUpdateParallelSpacing = { viewModel.updateParallelSpacing(it) },
                                 onDownloadOfflineMap = { viewModel.downloadOfflineMap() },
-                                onDeleteOfflineMap = { viewModel.deleteOfflineMap() }
+                                onDeleteOfflineMap = { viewModel.deleteOfflineMap() },
+                                onSetThemeMode = { viewModel.setThemeMode(it) }
                             )
                         }
                     }
+                }
+
+                // Splash "adegan kota" saat aplikasi dibuka; tetap tampil sebagai layar memuat
+                // sampai data transit siap (minimal ±3,7 detik, ketuk untuk melewati).
+                if (showSplash) {
+                    RouteInSplash(
+                        isAppReady = !pathfinderState.isNetworkLoading,
+                        onExitStarted = { showMain = true },
+                        onFinished = { showSplash = false },
+                    )
                 }
             }
         }

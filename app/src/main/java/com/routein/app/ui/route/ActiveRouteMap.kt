@@ -64,6 +64,7 @@ import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.LineString
 import org.maplibre.geojson.Point
+import com.routein.app.ui.theme.ThemeState
 import java.io.File
 
 /** Rute alternatif (kartu lain) yang digambar redup dan bisa diketuk. */
@@ -121,7 +122,9 @@ fun ActiveRouteMap(
     }
 
     // Muat gaya peta (online/offline), jaringan dasar yang diredupkan, lalu lapisan rute.
-    LaunchedEffect(map, isOfflineMode, offlineMapFile) {
+    // Ganti tema terang/gelap → muat ulang gaya supaya warna peta ikut.
+    val isDark = ThemeState.isDark
+    LaunchedEffect(map, isOfflineMode, offlineMapFile, isDark) {
         val mapLibreMap = map ?: return@LaunchedEffect
         style = null
         styleManager.loadStyle(mapLibreMap, isOfflineMode, offlineMapFile) { loaded ->
@@ -130,7 +133,7 @@ fun ActiveRouteMap(
             listOf("transit-routes-fill", "transit-routes-casing").forEach {
                 loaded.getLayer(it)?.setProperties(lineOpacity(RouteInConfig.OPACITY_DIMMED_ROUTE_NORMAL))
             }
-            addRouteLayers(loaded)
+            addRouteLayers(loaded, isDark)
             style = loaded
         }
     }
@@ -194,7 +197,7 @@ private val LABEL_FONT = arrayOf("Noto Sans Regular")
 
 private fun emptyCollection() = FeatureCollection.fromFeatures(emptyList())
 
-private fun addRouteLayers(style: Style) {
+private fun addRouteLayers(style: Style, isDark: Boolean) {
     style.addImage(PILL_IMAGE, pillBitmap())
     listOf(ALT_SOURCE, ROUTE_SOURCE, STOPS_SOURCE, ENDPOINTS_SOURCE, LABELS_SOURCE).forEach {
         if (style.getSource(it) == null) style.addSource(GeoJsonSource(it, emptyCollection()))
@@ -202,7 +205,7 @@ private fun addRouteLayers(style: Style) {
 
     style.addLayer(
         LineLayer(ALT_LAYER, ALT_SOURCE).withProperties(
-            lineColor("#64748B"), lineOpacity(0.65f), lineWidth(5f),
+            lineColor("#8A7A6E"), lineOpacity(0.65f), lineWidth(5f),
             lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
@@ -214,7 +217,7 @@ private fun addRouteLayers(style: Style) {
     )
     style.addLayer(
         LineLayer(ROUTE_CASING, ROUTE_SOURCE).withProperties(
-            lineColor("#0B1120"), lineWidth(10f),
+            lineColor(if (isDark) "#0F0B08" else "#FFFFFF"), lineWidth(10f),
             lineCap(Property.LINE_CAP_ROUND), lineJoin(Property.LINE_JOIN_ROUND),
         ),
     )
@@ -226,7 +229,7 @@ private fun addRouteLayers(style: Style) {
     )
     style.addLayer(
         CircleLayer(STOPS_LAYER, STOPS_SOURCE).withProperties(
-            circleRadius(4f), circleColor("#FFFFFF"), circleStrokeColor("#38BDF8"), circleStrokeWidth(2f),
+            circleRadius(4f), circleColor("#FFFFFF"), circleStrokeColor("#FF7A2E"), circleStrokeWidth(2f),
         ),
     )
     style.addLayer(
@@ -239,7 +242,7 @@ private fun addRouteLayers(style: Style) {
             textField(get("label")),
             textFont(LABEL_FONT),
             textSize(12f),
-            textColor("#0F172A"),
+            textColor("#1C1612"),
             textAnchor(Property.TEXT_ANCHOR_BOTTOM),
             textOffset(arrayOf(0f, -1.1f)),
             textMaxWidth(30f),
@@ -300,7 +303,7 @@ private fun pillBitmap(): Bitmap {
     canvas.drawRoundRect(RectF(0f, 0f, size.toFloat(), size.toFloat()), 14f, 14f, paint)
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = 2f
-    paint.color = android.graphics.Color.parseColor("#0F172A")
+    paint.color = android.graphics.Color.parseColor("#1C1612")
     canvas.drawRoundRect(RectF(1f, 1f, size - 1f, size - 1f), 13f, 13f, paint)
     return bitmap
 }

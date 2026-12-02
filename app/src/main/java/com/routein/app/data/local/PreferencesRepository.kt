@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -21,6 +22,7 @@ class PreferencesRepository(private val context: Context) {
         val SHOW_BUSES = booleanPreferencesKey("show_buses")
         val SHOW_VANS = booleanPreferencesKey("show_vans")
         val SHOW_POIS = booleanPreferencesKey("show_pois")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
     }
 
     val offlineModeFlow: Flow<Boolean> = context.dataStore.data.map { prefs ->
@@ -40,6 +42,17 @@ class PreferencesRepository(private val context: Context) {
     suspend fun setParallelSpacing(dp: Float) {
         context.dataStore.edit { prefs ->
             prefs[Keys.PARALLEL_SPACING] = dp
+        }
+    }
+
+    /** Pilihan tampilan: "SYSTEM", "LIGHT", atau "DARK" (nama enum ThemeMode). */
+    val themeModeFlow: Flow<String> = context.dataStore.data.map { prefs ->
+        prefs[Keys.THEME_MODE] ?: "SYSTEM"
+    }
+
+    suspend fun setThemeMode(mode: String) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.THEME_MODE] = mode
         }
     }
 }

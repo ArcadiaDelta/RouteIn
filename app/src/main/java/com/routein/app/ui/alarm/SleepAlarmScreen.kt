@@ -1,5 +1,6 @@
 package com.routein.app.ui.alarm
 
+import com.routein.app.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text

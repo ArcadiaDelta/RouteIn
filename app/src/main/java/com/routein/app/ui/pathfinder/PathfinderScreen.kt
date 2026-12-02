@@ -1,5 +1,6 @@
 package com.routein.app.ui.pathfinder
 
+import com.routein.app.ui.theme.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -610,7 +611,7 @@ internal fun LineBadge(route: RouteInfo, mode: String) {
     Text(
         "${modeIcon(mode)} ${route.shortCode}",
         modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(color).padding(horizontal = 8.dp, vertical = 3.dp),
-        color = if (isLight(color)) Color(0xFF0F172A) else Color.White,
+        color = if (isLight(color)) Color(0xFF1C1612) else Color.White,
         fontSize = 12.sp,
         fontWeight = FontWeight.Bold,
         maxLines = 1,
@@ -660,10 +661,10 @@ private fun LegRow(leg: Leg, routeInfo: (String) -> RouteInfo?, stopName: (Strin
 @Composable
 internal fun BadgePill(badge: String) {
     val (label, color) = when (badge) {
-        Dedupe.FASTEST -> "⚡ Tercepat" to Color(0xFF38BDF8)
-        Dedupe.CHEAPEST -> "💰 Termurah" to Color(0xFF34D399)
-        Dedupe.FEWEST_TRANSFERS -> "🔁 Paling sedikit transit" to Color(0xFFA78BFA)
-        Dedupe.LEAST_CROWDED -> "🧘 Paling lengang" to Color(0xFFFBBF24)
+        Dedupe.FASTEST -> "⚡ Tercepat" to AccentPrimaryText
+        Dedupe.CHEAPEST -> "💰 Termurah" to BadgeCheap
+        Dedupe.FEWEST_TRANSFERS -> "🔁 Paling sedikit transit" to BadgeFewest
+        Dedupe.LEAST_CROWDED -> "🧘 Paling lengang" to BadgeCrowd
         else -> badge to TextSecondary
     }
     Text(

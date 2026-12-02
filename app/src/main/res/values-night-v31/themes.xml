@@ -1,0 +1,13 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Android 12+ (gelap): layar pembuka sistem memakai latar coklat tema RouteIn v2 + ikon oranye,
+         lalu langsung disambung splash animasi "adegan kota" di aplikasi. -->
+    <style name="Theme.RouteIn" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:statusBarColor">#0F0B08</item>
+        <item name="android:navigationBarColor">#0F0B08</item>
+        <item name="android:windowBackground">#2A1A14</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:windowSplashScreenBackground">#2A1A14</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>
+    </style>
+</resources>

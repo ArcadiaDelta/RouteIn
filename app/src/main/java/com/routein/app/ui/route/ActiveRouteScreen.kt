@@ -1,5 +1,6 @@
 package com.routein.app.ui.route
 
+import com.routein.app.ui.theme.*
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -160,7 +161,7 @@ private fun TopEndpointCard(
             Icon(
                 if (isFavorite) Icons.Filled.Star else Icons.Outlined.StarOutline,
                 contentDescription = if (isFavorite) "Ubah favorit" else "Simpan ke favorit",
-                tint = if (isFavorite) Color(0xFFFBBF24) else TextSecondary,
+                tint = if (isFavorite) FavoriteGold else TextSecondary,
             )
         }
         Spacer(Modifier.width(6.dp))

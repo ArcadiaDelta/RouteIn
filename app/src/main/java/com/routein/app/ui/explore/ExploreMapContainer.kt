@@ -109,7 +109,9 @@ fun ExploreMapContainer(
         }
     }
 
-    LaunchedEffect(isOfflineMode, offlineMapFile, mapInstance) {
+    // Ganti tema terang/gelap → muat ulang gaya supaya warna peta ikut.
+    val isDark = com.routein.app.ui.theme.ThemeState.isDark
+    LaunchedEffect(isOfflineMode, offlineMapFile, mapInstance, isDark) {
         val map = mapInstance ?: return@LaunchedEffect
         Log.d("RouteInMap", "LaunchedEffect style update triggered: isOffline=$isOfflineMode")
         mapStyleManager.loadStyle(

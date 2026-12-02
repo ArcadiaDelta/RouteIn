@@ -26,7 +26,7 @@ data class RouteDisplay(
 
     companion object {
         const val ACCESS_COLOR = "#FFFFFF"
-        const val FALLBACK_COLOR = "#38BDF8"
+        const val FALLBACK_COLOR = "#FF7A2E"
 
         /**
          * Ubah itinerary jadi garis & label. Leg kendaraan dipotong dari jalur lengkap

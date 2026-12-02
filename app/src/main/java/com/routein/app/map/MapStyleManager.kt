@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
+import com.routein.app.ui.theme.ThemeState
 import java.io.File
 
 class MapStyleManager(private val context: Context) {
@@ -31,6 +32,7 @@ class MapStyleManager(private val context: Context) {
         map.setStyle(Style.Builder().fromJson(styleJson)) { style ->
             val sourceIds = style.sources.map { it.id }
             Log.d("RouteInMap", "Map style loaded successfully (isOffline=$useOffline, sources=$sourceIds, layerCount=${style.layers.size})")
+            WarmMapPalette.apply(style, ThemeState.isDark)
             onStyleLoaded(style)
         }
     }

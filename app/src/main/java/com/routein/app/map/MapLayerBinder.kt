@@ -8,6 +8,7 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory.*
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.android.maps.Style
+import com.routein.app.ui.theme.ThemeState
 import java.io.IOException
 
 class MapLayerBinder(private val context: Context) {
@@ -39,7 +40,7 @@ class MapLayerBinder(private val context: Context) {
         if (style.getLayer(casingLayerId) == null) {
             val casingLayer = LineLayer(casingLayerId, sourceId).apply {
                 setProperties(
-                    lineColor("#0B1120"),
+                    lineColor(if (ThemeState.isDark) "#0F0B08" else "#FFFFFF"),
                     lineWidth(5.4f),
                     lineCap(Property.LINE_CAP_ROUND),
                     lineJoin(Property.LINE_JOIN_ROUND),

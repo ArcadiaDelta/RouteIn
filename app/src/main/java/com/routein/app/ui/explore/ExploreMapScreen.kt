@@ -68,7 +68,7 @@ fun ExploreMapScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(Color(0xFF0D1321))
+                .background(BgCanvas)
                 .statusBarsPadding()
         ) {
             // 1. Offline Banner
@@ -114,7 +114,7 @@ fun ExploreMapScreen(
                                 text = "Schedule",
                                 fontSize = 9.5.sp,
                                 fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFF020617)
+                                color = Color(0xFF120E0B)
                             )
                         }
                     }
@@ -150,8 +150,8 @@ fun ExploreMapScreen(
                             .fillMaxWidth()
                             .height(50.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFF162032))
-                            .border(1.dp, Color(0xFF334155), CircleShape)
+                            .background(SurfaceCard)
+                            .border(1.dp, BorderStrong, CircleShape)
                             .clickable { onSearchClick() }
                             .padding(horizontal = 13.dp)
                     ) {
@@ -164,12 +164,12 @@ fun ExploreMapScreen(
                                 modifier = Modifier
                                     .size(30.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF0EA5E9).copy(alpha = 0.2f))
+                                    .background(AccentPrimary.copy(alpha = 0.2f))
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Search,
                                     contentDescription = "Search",
-                                    tint = Color(0xFF38BDF8),
+                                    tint = AccentPrimary,
                                     modifier = Modifier.size(17.dp)
                                 )
                             }
@@ -177,7 +177,7 @@ fun ExploreMapScreen(
                             Text(
                                 text = "Search lines, stations, bus stops...",
                                 fontSize = 13.5.sp,
-                                color = Color(0xFFCBD5E1),
+                                color = TextSoft,
                                 modifier = Modifier.weight(1f)
                             )
 
@@ -200,8 +200,8 @@ fun ExploreMapScreen(
                             Box(
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(Color(0xFF1E293B))
-                                    .border(1.dp, Color(0xFF818CF8).copy(alpha = 0.5f), CircleShape)
+                                    .background(SurfaceChip)
+                                    .border(1.dp, AccentPrimaryText.copy(alpha = 0.5f), CircleShape)
                                     .clickable { onNfcClick() }
                                     .padding(horizontal = 11.dp, vertical = 6.dp)
                             ) {
@@ -209,7 +209,7 @@ fun ExploreMapScreen(
                                     Icon(
                                         imageVector = Icons.Default.CreditCard,
                                         contentDescription = "NFC",
-                                        tint = Color(0xFFA5B4FC),
+                                        tint = AccentPrimaryText,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
@@ -217,7 +217,7 @@ fun ExploreMapScreen(
                                         text = if (uiState.nfcCardBalanceIdr != null) "${uiState.nfcCardBalanceIdr / 1000}k" else "NFC",
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFA5B4FC)
+                                        color = AccentPrimaryText
                                     )
                                 }
                             }
@@ -230,8 +230,8 @@ fun ExploreMapScreen(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFF162032))
-                                .border(1.dp, if (isJabodetabek) Color(0xFF0EA5E9) else Color(0xFF334155), CircleShape)
+                                .background(SurfaceCard)
+                                .border(1.dp, if (isJabodetabek) AccentPrimary else BorderStrong, CircleShape)
                                 .clickable { onRegionSelect(ProvinceRegion.JABODETABEK) }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
@@ -239,7 +239,7 @@ fun ExploreMapScreen(
                                 Icon(
                                     imageVector = Icons.Default.LocationOn,
                                     contentDescription = null,
-                                    tint = if (isJabodetabek) Color(0xFF38BDF8) else Color(0xFFCBD5E1),
+                                    tint = if (isJabodetabek) AccentPrimary else TextSoft,
                                     modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
@@ -247,7 +247,7 @@ fun ExploreMapScreen(
                                     text = "Jabodetabek",
                                     fontSize = 11.5.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = if (isJabodetabek) Color(0xFF38BDF8) else Color(0xFFCBD5E1)
+                                    color = if (isJabodetabek) AccentPrimary else TextSoft
                                 )
                             }
                         }
@@ -256,8 +256,8 @@ fun ExploreMapScreen(
                         Box(
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(Color(0xFF162032))
-                                .border(1.dp, if (isYogya) Color(0xFF0EA5E9) else Color(0xFF334155), CircleShape)
+                                .background(SurfaceCard)
+                                .border(1.dp, if (isYogya) AccentPrimary else BorderStrong, CircleShape)
                                 .clickable { onRegionSelect(ProvinceRegion.YOGYA_SOLO) }
                                 .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
@@ -265,7 +265,7 @@ fun ExploreMapScreen(
                                 text = "Yogya–Solo",
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = if (isYogya) Color(0xFF38BDF8) else Color(0xFFCBD5E1)
+                                color = if (isYogya) AccentPrimary else TextSoft
                             )
                         }
                     }
@@ -277,8 +277,8 @@ fun ExploreMapScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xFF121C2E))
-                                .border(1.dp, Color(0xFF0EA5E9).copy(alpha = 0.6f), RoundedCornerShape(16.dp))
+                                .background(SurfaceCard)
+                                .border(1.dp, AccentPrimary.copy(alpha = 0.6f), RoundedCornerShape(16.dp))
                                 .padding(horizontal = 14.dp, vertical = 10.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -316,8 +316,8 @@ fun ExploreMapScreen(
                         .padding(top = smartModesTopPosition, end = 8.dp)
                         .width(112.dp)
                         .clip(RoundedCornerShape(16.dp))
-                        .background(Color(0xFF111927))
-                        .border(1.dp, Color(0xFF334155), RoundedCornerShape(16.dp))
+                        .background(SurfaceSheet)
+                        .border(1.dp, BorderStrong, RoundedCornerShape(16.dp))
                         .padding(horizontal = 9.dp, vertical = 11.dp)
                 ) {
                     Column(
@@ -329,13 +329,13 @@ fun ExploreMapScreen(
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.ExtraBold,
                             letterSpacing = 0.8.sp,
-                            color = Color(0xFF94A3B8)
+                            color = TextSecondary
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(1.dp)
-                                .background(Color(0xFF1E293B))
+                                .background(SurfaceChip)
                         )
 
                         SmartModeRow("🌧️", "Rain", uiState.smartModes.rainEnabled, Color(0xFF0EA5E9), onToggleSmartModeRain)
@@ -369,8 +369,8 @@ fun ExploreMapScreen(
                                 modifier = Modifier
                                     .size(44.dp)
                                     .clip(CircleShape)
-                                    .background(Color(0xFF162032))
-                                    .border(1.dp, Color(0xFF475569), CircleShape)
+                                    .background(SurfaceCard)
+                                    .border(1.dp, BorderStrong, CircleShape)
                                     .clickable { resetBearingAction?.invoke() }
                             ) {
                                 Canvas(
@@ -390,18 +390,18 @@ fun ExploreMapScreen(
                                     }
                                     drawPath(northPath, Color(0xFFF43F5E))
 
-                                    // South Diamond Half (Slate #94A3B8)
+                                    // South Diamond Half (Slate #B5A99F)
                                     val southPath = Path().apply {
                                         moveTo(w / 2f, h)
                                         lineTo(w, h / 2f)
                                         lineTo(0f, h / 2f)
                                         close()
                                     }
-                                    drawPath(southPath, Color(0xFF94A3B8))
+                                    drawPath(southPath, TextSecondary)
 
                                     // Center Pivot Dot (3.5dp)
                                     drawCircle(
-                                        color = Color(0xFF162032),
+                                        color = SurfaceCard,
                                         radius = 1.75.dp.toPx(),
                                         center = Offset(w / 2f, h / 2f)
                                     )
@@ -415,14 +415,14 @@ fun ExploreMapScreen(
                             modifier = Modifier
                                 .size(46.dp)
                                 .clip(CircleShape)
-                                .background(Color(0xFF162032))
-                                .border(1.dp, Color(0xFF475569), CircleShape)
+                                .background(SurfaceCard)
+                                .border(1.dp, BorderStrong, CircleShape)
                                 .clickable { /* Centering handled by map */ }
                         ) {
                             Icon(
                                 imageVector = Icons.Default.MyLocation,
                                 contentDescription = "GPS",
-                                tint = Color(0xFF38BDF8),
+                                tint = AccentPrimary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -433,8 +433,8 @@ fun ExploreMapScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                            .background(Color(0xFF0F172A))
-                            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                            .background(SurfaceSheet)
+                            .border(1.dp, SurfaceChip, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
                             .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 18.dp)
                     ) {
                         Column {
@@ -448,13 +448,13 @@ fun ExploreMapScreen(
                                         text = "Commuter Network",
                                         fontSize = 14.sp,
                                         fontWeight = FontWeight.ExtraBold,
-                                        color = Color.White
+                                        color = TextPrimary
                                     )
                                     Spacer(modifier = Modifier.height(3.dp))
                                     Text(
                                         text = "Toggle active transit layers on the map",
                                         fontSize = 11.sp,
-                                        color = Color(0xFF94A3B8)
+                                        color = TextSecondary
                                     )
                                 }
 
@@ -462,8 +462,8 @@ fun ExploreMapScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CircleShape)
-                                        .background(Color(0xFF1E293B))
-                                        .border(1.dp, Color(0xFF0EA5E9).copy(alpha = 0.4f), CircleShape)
+                                        .background(SurfaceChip)
+                                        .border(1.dp, AccentPrimary.copy(alpha = 0.4f), CircleShape)
                                         .clickable { onScheduleClick() }
                                         .padding(horizontal = 12.dp, vertical = 7.dp)
                                 ) {
@@ -471,7 +471,7 @@ fun ExploreMapScreen(
                                         Icon(
                                             imageVector = Icons.Default.CalendarMonth,
                                             contentDescription = null,
-                                            tint = Color(0xFF38BDF8),
+                                            tint = AccentPrimary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(4.dp))
@@ -479,7 +479,7 @@ fun ExploreMapScreen(
                                             text = "Train Schedule",
                                             fontSize = 11.5.sp,
                                             fontWeight = FontWeight.Bold,
-                                            color = Color(0xFF7DD3FC)
+                                            color = AccentPrimaryText
                                         )
                                     }
                                 }
@@ -546,7 +546,7 @@ private fun SmartModeRow(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(emoji, fontSize = 12.sp)
             Spacer(modifier = Modifier.width(3.dp))
-            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFFE2E8F0))
+            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
         }
 
         // Custom Mini Toggle Switch (30dp x 17dp)
@@ -559,7 +559,7 @@ private fun SmartModeRow(
                 .width(30.dp)
                 .height(17.dp)
                 .clip(CircleShape)
-                .background(if (checked) activeColor else Color(0xFF334155))
+                .background(if (checked) activeColor else BorderStrong)
                 .clickable { onCheckedChange(!checked) }
                 .padding(2.dp)
         ) {
@@ -588,7 +588,7 @@ private fun CategoryCard(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
             .alpha(if (isSelected) 1.0f else 0.4f)
-            .background(Color(0xFF1E293B))
+            .background(SurfaceChip)
             .border(1.5.dp, accentColor, RoundedCornerShape(16.dp))
             .clickable { onToggle() }
             .padding(horizontal = 11.dp, vertical = 12.dp)
@@ -602,7 +602,7 @@ private fun CategoryCard(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(emoji, fontSize = 12.sp)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(title, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                    Text(title, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = TextPrimary)
                 }
                 Box(
                     modifier = Modifier
@@ -613,7 +613,7 @@ private fun CategoryCard(
                 )
             }
             Spacer(modifier = Modifier.height(4.dp))
-            Text(sub, fontSize = 10.sp, color = Color(0xFFCBD5E1))
+            Text(sub, fontSize = 10.sp, color = TextSoft)
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.routein.app.ui.settings
 
+import com.routein.app.ui.theme.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -40,13 +41,14 @@ fun SettingsScreen(
     onUpdateParallelSpacing: (Float) -> Unit,
     onDownloadOfflineMap: () -> Unit,
     onDeleteOfflineMap: () -> Unit,
+    onSetThemeMode: (ThemeMode) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides 0.dp) {
         Column(
             modifier = modifier
                 .fillMaxSize()
-                .background(Color(0xFF0D1321))
+                .background(BgCanvas)
                 .statusBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
@@ -59,13 +61,13 @@ fun SettingsScreen(
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 0.8.sp,
-                    color = Color(0xFF38BDF8)
+                    color = AccentPrimary
                 )
                 Text(
                     text = "Transit Layers & Display",
                     fontSize = 17.5.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    color = Color.White,
+                    color = TextPrimary,
                     modifier = Modifier.padding(top = 2.dp)
                 )
                 Spacer(modifier = Modifier.height(10.dp))
@@ -73,17 +75,20 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(1.dp)
-                        .background(Color(0xFF1E293B))
+                        .background(SurfaceChip)
                 )
             }
+
+            // Kartu Tampilan — mode terang / gelap
+            AppearanceCard(selected = ThemeState.mode, onSelect = onSetThemeMode)
 
             // Card 1 — Default Visible Categories
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF162032))
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, SurfaceChip, RoundedCornerShape(16.dp))
                     .padding(13.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -91,7 +96,7 @@ fun SettingsScreen(
                         text = "Default Visible Categories",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE2E8F0)
+                        color = TextPrimary
                     )
 
                     CustomCheckboxRow(
@@ -126,8 +131,8 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF162032))
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, SurfaceChip, RoundedCornerShape(16.dp))
                     .padding(13.dp)
             ) {
                 Column {
@@ -135,14 +140,14 @@ fun SettingsScreen(
                         text = "Shared Road Parallel Ribbon Spacing",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color(0xFFE2E8F0),
+                        color = TextPrimary,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = "Adjusts side-by-side separation when multiple lines share the same road segment.",
                         fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -155,12 +160,12 @@ fun SettingsScreen(
                         Text(
                             text = "Current Offset",
                             fontSize = 11.sp,
-                            color = Color(0xFF94A3B8)
+                            color = TextSecondary
                         )
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(6.dp))
-                                .background(Color(0xFF0B1120))
+                                .background(BgBar)
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
@@ -168,7 +173,7 @@ fun SettingsScreen(
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
-                                color = Color(0xFF34D399)
+                                color = AccentPrimaryText
                             )
                         }
                     }
@@ -189,8 +194,8 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFF162032))
-                    .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(16.dp))
+                    .background(SurfaceCard)
+                    .border(1.dp, SurfaceChip, RoundedCornerShape(16.dp))
                     .padding(13.dp)
             ) {
                 Column {
@@ -198,13 +203,13 @@ fun SettingsScreen(
                         text = "Offline Vector Maps",
                         fontSize = 13.5.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = TextPrimary
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "Browse Jabodetabek streets & buildings with zero internet (works with Offline Smart Mode)",
                         fontSize = 11.sp,
-                        color = Color(0xFF94A3B8)
+                        color = TextSecondary
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -213,8 +218,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color(0xFF0B1120))
-                            .border(1.dp, Color(0xFF1E293B), RoundedCornerShape(12.dp))
+                            .background(BgBar)
+                            .border(1.dp, SurfaceChip, RoundedCornerShape(12.dp))
                             .padding(15.dp)
                     ) {
                         Column {
@@ -222,38 +227,38 @@ fun SettingsScreen(
                                 text = "Jabodetabek (DKI, Jabar, Banten)",
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White
+                                color = TextPrimary
                             )
                             Spacer(modifier = Modifier.height(4.dp))
 
                             when (val status = uiState.offlineMapStatus) {
                                 is OfflineMapStatus.NotDownloaded -> {
-                                    Text("Not downloaded • Uses OpenFreeMap online", fontSize = 11.5.sp, color = Color(0xFF94A3B8))
+                                    Text("Not downloaded • Uses OpenFreeMap online", fontSize = 11.5.sp, color = TextSecondary)
                                     Spacer(modifier = Modifier.height(12.dp))
                                     Box(
                                         modifier = Modifier
                                             .height(38.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF38BDF8))
+                                            .background(AccentPrimary)
                                             .clickable { onDownloadOfflineMap() }
                                             .padding(horizontal = 14.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("Download Offline Map", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF020617))
+                                        Text("Download Offline Map", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnAccentPrimary)
                                     }
                                 }
                                 is OfflineMapStatus.Downloading -> {
                                     Text(
                                         text = "Downloading... ${String.format("%.1f", status.downloadedMb)} / ${String.format("%.1f", status.totalMb)} MB (${(status.progress * 100).toInt()}%)",
                                         fontSize = 11.5.sp,
-                                        color = Color(0xFF38BDF8)
+                                        color = AccentPrimary
                                     )
                                     Spacer(modifier = Modifier.height(8.dp))
                                     LinearProgressIndicator(
                                         progress = { status.progress },
                                         modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                                        color = Color(0xFF38BDF8),
-                                        trackColor = Color(0xFF334155)
+                                        color = AccentPrimary,
+                                        trackColor = BorderStrong
                                     )
                                 }
                                 is OfflineMapStatus.Downloaded -> {
@@ -269,13 +274,13 @@ fun SettingsScreen(
                                             modifier = Modifier
                                                 .height(38.dp)
                                                 .clip(RoundedCornerShape(8.dp))
-                                                .background(Color(0xFF1E293B))
-                                                .border(1.dp, Color(0xFF334155), RoundedCornerShape(8.dp))
+                                                .background(SurfaceChip)
+                                                .border(1.dp, BorderStrong, RoundedCornerShape(8.dp))
                                                 .clickable { onDownloadOfflineMap() }
                                                 .padding(horizontal = 14.dp),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Text("Re-download", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                                            Text("Re-download", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
                                         }
                                         Box(
                                             modifier = Modifier
@@ -297,12 +302,12 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .height(38.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color(0xFF38BDF8))
+                                            .background(AccentPrimary)
                                             .clickable { onDownloadOfflineMap() }
                                             .padding(horizontal = 14.dp),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Text("Retry Download", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF020617))
+                                        Text("Retry Download", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = OnAccentPrimary)
                                     }
                                 }
                             }
@@ -362,7 +367,7 @@ private fun CustomEmeraldSlider(
 
         // Inactive Track
         drawLine(
-            color = Color(0xFF334155),
+            color = BorderStrong,
             start = Offset(trackStart, centerY),
             end = Offset(trackEnd, centerY),
             strokeWidth = trackWidthPx,
@@ -372,7 +377,7 @@ private fun CustomEmeraldSlider(
         // Active Track
         if (thumbX > trackStart) {
             drawLine(
-                color = Color(0xFF10B981),
+                color = AccentPrimary,
                 start = Offset(trackStart, centerY),
                 end = Offset(thumbX, centerY),
                 strokeWidth = trackWidthPx,
@@ -382,7 +387,7 @@ private fun CustomEmeraldSlider(
 
         // Thumb Circle
         drawCircle(
-            color = Color(0xFF10B981),
+            color = AccentPrimary,
             radius = thumbRadiusPx,
             center = Offset(thumbX, centerY)
         )
@@ -406,7 +411,7 @@ private fun CustomCheckboxRow(
         Text(
             text = label,
             fontSize = 12.5.sp,
-            color = Color(0xFFCBD5E1),
+            color = TextSoft,
             modifier = Modifier
                 .weight(1f)
                 .padding(end = 12.dp)
@@ -418,7 +423,7 @@ private fun CustomCheckboxRow(
             modifier = Modifier
                 .size(18.dp)
                 .clip(RoundedCornerShape(5.dp))
-                .background(if (checked) accentColor else Color(0xFF334155))
+                .background(if (checked) accentColor else BorderStrong)
         ) {
             if (checked) {
                 Icon(
@@ -427,6 +432,55 @@ private fun CustomCheckboxRow(
                     tint = Color.White,
                     modifier = Modifier.size(12.dp)
                 )
+            }
+        }
+    }
+}
+
+/** Pilihan tampilan: Ikuti sistem / Terang / Gelap. */
+@Composable
+private fun AppearanceCard(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(SurfaceCard)
+            .border(1.dp, SurfaceChip, RoundedCornerShape(16.dp))
+            .padding(13.dp)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(text = "Tampilan", fontSize = 13.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            Text(
+                text = "Ikuti sistem memakai mode gelap/terang HP kamu.",
+                fontSize = 11.5.sp,
+                color = TextSecondary
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    ThemeMode.SYSTEM to "📱 Ikuti sistem",
+                    ThemeMode.LIGHT to "☀️ Terang",
+                    ThemeMode.DARK to "🌙 Gelap",
+                ).forEach { (mode, label) ->
+                    val active = mode == selected
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (active) AccentPrimarySoft else SurfaceChip)
+                            .border(1.dp, if (active) AccentPrimary else BorderSubtle, RoundedCornerShape(12.dp))
+                            .clickable { onSelect(mode) }
+                            .padding(vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (active) AccentPrimaryText else TextPrimary,
+                            maxLines = 1
+                        )
+                    }
+                }
             }
         }
     }

@@ -1,5 +1,6 @@
 package com.routein.app.ui.navigation
 
+import com.routein.app.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -137,7 +138,7 @@ fun BottomNavBar(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF0B1120))
+            .background(BgBar)
             .navigationBarsPadding()
     ) {
         // Top 1dp divider
@@ -145,7 +146,7 @@ fun BottomNavBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(1.dp)
-                .background(Color(0xFF1E293B))
+                .background(SurfaceChip)
         )
 
         Row(
@@ -197,8 +198,8 @@ private fun NavItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val iconColor = if (isSelected) Color(0xFF38BDF8) else Color(0xFF94A3B8)
-    val textColor = if (isSelected) Color(0xFF38BDF8) else Color(0xFF94A3B8)
+    val iconColor = if (isSelected) AccentPrimary else TextSecondary
+    val textColor = if (isSelected) AccentPrimary else TextSecondary
     val fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold
 
     Column(
