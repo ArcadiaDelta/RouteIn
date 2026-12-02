@@ -1,0 +1,139 @@
+package com.routein.app.routing
+
+/** Koordinat sembarang (titik awal atau tujuan). */
+data class Point(val lat: Double, val lon: Double)
+
+/** Halte kandidat di dekat titik awal/tujuan beserta perkiraan aksesnya. */
+data class Candidate(val stop: Stop, val access: AccessEstimate)
+
+/**
+ * Orkestrasi satu permintaan rute (port dari backend/routing/planner.py):
+ * halte kandidat → perkiraan akses → graf request dengan node virtual →
+ * Dijkstra per kategori → itinerary → pesan pengalihan → dedupe.
+ */
+class MultiModalDijkstraEngine(
+    private val graph: TransitGraph,
+    private val fareConfig: FareConfig = FareConfig(),
+    private val crowdConfig: CrowdConfig = CrowdConfig(),
+) {
+    /** Graf dasar + edge virtual; graf dasar tidak pernah diubah. */
+    private class RequestGraph(
+        val base: TransitGraph,
+        val extraEdgesFrom: Map<String, List<Edge>>,
+    ) : SearchGraph {
+        override fun hasStop(stopId: String): Boolean =
+            stopId == ORIGIN_ID || stopId == DESTINATION_ID || base.hasStop(stopId)
+
+        override fun outgoing(stopId: String): List<Edge> {
+            val extra = extraEdgesFrom[stopId] ?: return base.outgoing(stopId)
+            return base.outgoing(stopId) + extra
+        }
+    }
+
+    fun tripContext(hour: Int): TripContext = TripContext(hour, fareConfig, graph.railBetween, crowdConfig)
+
+    /**
+     * Halte kandidat di sekitar `point`, terurut dari yang terdekat:
+     * 3 halte apa pun yang terdekat + maks. 2 stasiun kereta terdekat, dalam 2,5 km.
+     */
+    fun candidateStops(point: Point): List<Stop> {
+        val nearby = Geo.nearestStops(graph.stops.values, point.lat, point.lon) +
+            Geo.nearestStops(graph.railStations, point.lat, point.lon, count = RAIL_CANDIDATE_COUNT)
+        val unique = LinkedHashMap<String, Pair<Stop, Double>>()
+        for (pair in nearby) unique[pair.first.id] = pair
+        return unique.values.sortedBy { it.second }.map { it.first }
+    }
+
+    private suspend fun findCandidates(point: Point, access: AccessProvider, toStop: Boolean): List<Candidate> =
+        candidateStops(point).map { stop -> Candidate(stop, access.estimate(point.lat, point.lon, stop, toStop)) }
+
+    /** Cari rute untuk semua kategori. Kosong bila tidak ada halte dalam radius / tidak terjangkau. */
+    suspend fun plan(origin: Point, destination: Point, hour: Int, access: AccessProvider): List<Itinerary> {
+        val originCandidates = findCandidates(origin, access, toStop = true)
+        val destinationCandidates = findCandidates(destination, access, toStop = false)
+        if (originCandidates.isEmpty() || destinationCandidates.isEmpty()) return emptyList()
+        return planWithCandidates(originCandidates, destinationCandidates, tripContext(hour))
+    }
+
+    /** Bagian sinkron dari [plan], setelah perkiraan akses tersedia. */
+    fun planWithCandidates(
+        originCandidates: List<Candidate>,
+        destinationCandidates: List<Candidate>,
+        trip: TripContext,
+    ): List<Itinerary> {
+        val requestGraph = buildRequestGraph(originCandidates, destinationCandidates)
+        val results = ArrayList<Itinerary>()
+        for ((badge, makeStep) in categories()) {
+            val found = Dijkstra.findPath(requestGraph, ORIGIN_ID, DESTINATION_ID, makeStep(trip)) ?: continue
+            val itinerary = ItineraryBuilder.build(found.edges, ORIGIN_ID, trip)
+            results.add(
+                itinerary.copy(
+                    badges = listOf(badge),
+                    rerouteMessage = buildRerouteMessage(found.edges, originCandidates, destinationCandidates),
+                ),
+            )
+        }
+        return Dedupe.mergeDuplicates(results)
+    }
+
+    private fun buildRequestGraph(origins: List<Candidate>, destinations: List<Candidate>): RequestGraph {
+        val extra = LinkedHashMap<String, MutableList<Edge>>()
+        extra[ORIGIN_ID] = origins.mapTo(ArrayList()) { accessEdge(ORIGIN_ID, it.stop.id, it.access, AccessRole.START) }
+        for (candidate in destinations) {
+            extra.getOrPut(candidate.stop.id) { ArrayList() }
+                .add(accessEdge(candidate.stop.id, DESTINATION_ID, candidate.access, AccessRole.END))
+        }
+        return RequestGraph(graph, extra)
+    }
+
+    private fun accessEdge(fromId: String, toId: String, estimate: AccessEstimate, role: AccessRole) = Edge(
+        fromStop = fromId,
+        toStop = toId,
+        mode = estimate.mode,
+        routeId = null,
+        distanceKm = estimate.distanceKm,
+        travelMin = estimate.minutes,
+        geometry = estimate.geometry,
+        accessRole = role,
+    )
+
+    companion object {
+        const val ORIGIN_ID = "__origin__"
+        const val DESTINATION_ID = "__destination__"
+
+        const val REROUTE_SEPARATOR = "; "
+        const val REROUTE_MIN_SAVING_MIN = 3.0
+        const val RAIL_CANDIDATE_COUNT = 2
+
+        fun rerouteText(chosen: String, nearest: String) =
+            "Dialihkan via $chosen untuk menghindari macet di sekitar $nearest"
+
+        fun categories(): List<Pair<String, (TripContext) -> StepFunction>> = listOf(
+            Dedupe.FASTEST to Weights::fastest,
+            Dedupe.CHEAPEST to Weights::cheapest,
+            Dedupe.FEWEST_TRANSFERS to Weights::fewestTransfers,
+            Dedupe.LEAST_CROWDED to Weights::leastCrowded,
+        )
+
+        /**
+         * Pesan pengalihan untuk satu sisi bila (a) akses ke halte terdekat macet parah,
+         * (b) halte terpilih bukan yang terdekat, dan (c) halte terdekat > 3 menit lebih lama.
+         */
+        fun rerouteNote(candidates: List<Candidate>, chosenStopId: String): String? {
+            val nearest = candidates.first()
+            if (!nearest.access.severeJam || nearest.stop.id == chosenStopId) return null
+            val chosen = candidates.first { it.stop.id == chosenStopId }
+            val saving = nearest.access.minutes - chosen.access.minutes
+            if (saving <= REROUTE_MIN_SAVING_MIN) return null
+            return rerouteText(chosen.stop.name, nearest.stop.name)
+        }
+
+        fun buildRerouteMessage(edges: List<Edge>, origins: List<Candidate>, destinations: List<Candidate>): String? {
+            val notes = listOfNotNull(
+                rerouteNote(origins, edges.first().toStop),
+                rerouteNote(destinations, edges.last().fromStop),
+            )
+            return if (notes.isEmpty()) null else notes.joinToString(REROUTE_SEPARATOR)
+        }
+    }
+}

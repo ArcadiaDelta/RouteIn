@@ -20,6 +20,8 @@ import com.routein.app.ui.alarm.SleepAlarmScreen
 import com.routein.app.ui.explore.ExploreMapScreen
 import com.routein.app.ui.navigation.BottomNavBar
 import com.routein.app.ui.pathfinder.PathfinderScreen
+import com.routein.app.ui.pathfinder.PathfinderViewModel
+import com.routein.app.ui.route.ActiveRouteScreen
 import com.routein.app.ui.settings.SettingsScreen
 import com.routein.app.ui.state.MainTab
 import com.routein.app.ui.state.MainViewModel
@@ -29,12 +31,16 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
 
+    // Dibuat saat aplikasi dibuka supaya data transit sudah dimuat sebelum tab Pathfinder dibuka.
+    private val pathfinderViewModel: PathfinderViewModel by viewModels()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         setContent {
             RouteInTheme {
                 val uiState by viewModel.uiState.collectAsState()
+                val pathfinderState by pathfinderViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 Scaffold(
@@ -54,7 +60,23 @@ class MainActivity : ComponentActivity() {
                             .padding(paddingValues)
                     ) {
                         when (uiState.activeTab) {
-                            MainTab.EXPLORE -> ExploreMapScreen(
+                            // Rute Aktif (Blueprint §6.3) menggantikan mode Explore selama terbuka.
+                            MainTab.EXPLORE -> if (pathfinderState.isRouteViewActive) {
+                                ActiveRouteScreen(
+                                    state = pathfinderState,
+                                    routeInfo = { id -> pathfinderViewModel.network?.routes?.get(id) },
+                                    isOfflineMode = uiState.smartModes.offlineModeEnabled,
+                                    offlineMapFile = viewModel.getOfflineMapFile(),
+                                    onBack = { pathfinderViewModel.closeRouteView() },
+                                    onEdit = { side ->
+                                        viewModel.selectTab(MainTab.PATHFINDER)
+                                        pathfinderViewModel.startEditing(side)
+                                    },
+                                    onSwap = { pathfinderViewModel.swap() },
+                                    onSelectRoute = { pathfinderViewModel.select(it) },
+                                    onOpenSteps = { viewModel.selectTab(MainTab.PATHFINDER) },
+                                )
+                            } else ExploreMapScreen(
                                 uiState = uiState,
                                 offlineMapFile = viewModel.getOfflineMapFile(),
                                 onSearchClick = { /* Handled in Phase 2 */ },
@@ -68,7 +90,13 @@ class MainActivity : ComponentActivity() {
                                 onResetFocus = { viewModel.resetFocusedRoute() },
                                 onNavigateToSettings = { viewModel.selectTab(MainTab.SETTINGS) }
                             )
-                            MainTab.PATHFINDER -> PathfinderScreen()
+                            MainTab.PATHFINDER -> PathfinderScreen(
+                                viewModel = pathfinderViewModel,
+                                onOpenRoute = { routeId ->
+                                    pathfinderViewModel.openRoute(routeId)
+                                    viewModel.selectTab(MainTab.EXPLORE)
+                                },
+                            )
                             MainTab.SLEEP_ALARM -> SleepAlarmScreen()
                             MainTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
