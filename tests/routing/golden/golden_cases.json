@@ -113,6 +113,21 @@
    "least_crowded"
   ],
   "tj_fare_rule": "Tarif naik TJ = fare_idr segmen (tanpa fare_idr → tarif standar). Potongan pagi hanya untuk tarif standar. Transfer di halte sama gratis bila tarif rute baru ≤ tarif tertinggi yang sudah dibayar; lebih mahal → bayar penuh. Layanan premium (> tarif standar) tidak ikut batas integrasi.",
+  "peak_hour_estimate": {
+   "windows_min": [
+    [
+     420,
+     570
+    ],
+    [
+     1020,
+     1200
+    ]
+   ],
+   "peak_speed_kmh": 12.0,
+   "off_peak_speed_kmh": 25.0,
+   "note": "Hanya untuk akses berkendara yang kecepatannya tidak diketahui. Angka di origin_access/destination_access sudah memakainya."
+  },
   "walk_rule": "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan (route_id state tidak kosong). Edge dari titik awal selalu boleh.",
   "minutes_tolerance": 0.01
  },
@@ -1041,7 +1056,7 @@
      "stop_id": "DP",
      "mode": "drive",
      "distance_km": 2.0366,
-     "minutes": 6.1098,
+     "minutes": 4.8878,
      "severe_jam": false
     }
    ],
@@ -1064,7 +1079,14 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.3441,
-     "minutes": 4.0322,
+     "minutes": 3.2258,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 4.0757,
      "severe_jam": false
     }
    ],
@@ -1076,7 +1098,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 52.8634,
+     "total_min": 51.8445,
      "total_fare_idr": 4000,
      "transfers": 0,
      "reroute_message": null,
@@ -1100,7 +1122,7 @@
        "route_id": null,
        "from": "GDD",
        "to": "__destination__",
-       "duration_min": 5.0946
+       "duration_min": 4.0757
       }
      ]
     }
@@ -1130,7 +1152,7 @@
      "stop_id": "DP",
      "mode": "drive",
      "distance_km": 2.0366,
-     "minutes": 6.1098,
+     "minutes": 4.8878,
      "severe_jam": false
     }
    ],
@@ -1153,7 +1175,14 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.3441,
-     "minutes": 4.0322,
+     "minutes": 3.2258,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 4.0757,
      "severe_jam": false
     }
    ],
@@ -1165,7 +1194,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 52.8634,
+     "total_min": 51.8445,
      "total_fare_idr": 4000,
      "transfers": 0,
      "reroute_message": null,
@@ -1189,7 +1218,7 @@
        "route_id": null,
        "from": "GDD",
        "to": "__destination__",
-       "duration_min": 5.0946
+       "duration_min": 4.0757
       }
      ]
     }
@@ -1219,7 +1248,7 @@
      "stop_id": "DP",
      "mode": "drive",
      "distance_km": 2.0366,
-     "minutes": 6.1098,
+     "minutes": 10.183,
      "severe_jam": false
     }
    ],
@@ -1242,7 +1271,14 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.3441,
-     "minutes": 4.0322,
+     "minutes": 6.7203,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 8.491,
      "severe_jam": false
     }
    ],
@@ -1254,7 +1290,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 52.8634,
+     "total_min": 56.2598,
      "total_fare_idr": 4000,
      "transfers": 0,
      "reroute_message": null,
@@ -1278,7 +1314,7 @@
        "route_id": null,
        "from": "GDD",
        "to": "__destination__",
-       "duration_min": 5.0946
+       "duration_min": 8.491
       }
      ]
     }
@@ -1324,7 +1360,7 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 5.8681,
      "severe_jam": false
     }
    ],
@@ -1336,7 +1372,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 71.7383,
+     "total_min": 70.2712,
      "total_fare_idr": 5000,
      "transfers": 1,
      "reroute_message": null,
@@ -1374,7 +1410,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 5.8681
       }
      ]
     }
@@ -1420,7 +1456,7 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 5.8681,
      "severe_jam": false
     }
    ],
@@ -1432,7 +1468,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 71.7383,
+     "total_min": 70.2712,
      "total_fare_idr": 6500,
      "transfers": 1,
      "reroute_message": null,
@@ -1470,7 +1506,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 5.8681
       }
      ]
     }
@@ -1516,7 +1552,7 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 12.2251,
      "severe_jam": false
     }
    ],
@@ -1525,10 +1561,55 @@
      "badges": [
       "fastest",
       "cheapest",
-      "fewest_transfers",
+      "fewest_transfers"
+     ],
+     "total_min": 74.6587,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "BKS",
+       "duration_min": 4.7758
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "BKS",
+       "to": "SUD",
+       "duration_min": 40.66
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BLM",
+       "duration_min": 21.85
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-BLM",
+       "to": "__destination__",
+       "duration_min": 3.5255
+      }
+     ]
+    },
+    {
+     "badges": [
       "least_crowded"
      ],
-     "total_min": 71.7383,
+     "total_min": 76.6283,
      "total_fare_idr": 6500,
      "transfers": 1,
      "reroute_message": null,
@@ -1566,7 +1647,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 12.2251
       }
      ]
     }
@@ -1614,6 +1695,13 @@
      "distance_km": 1.2031,
      "minutes": 16.0417,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 3.2437,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -1624,7 +1712,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 112.3984,
+     "total_min": 111.5875,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1655,7 +1743,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 4.0547
+       "duration_min": 3.2437
       }
      ]
     }
@@ -1703,6 +1791,13 @@
      "distance_km": 1.2031,
      "minutes": 16.0417,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 3.2437,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -1713,7 +1808,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 112.3984,
+     "total_min": 111.5875,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1744,7 +1839,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 4.0547
+       "duration_min": 3.2437
       }
      ]
     }
@@ -1792,6 +1887,13 @@
      "distance_km": 1.2031,
      "minutes": 16.0417,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 6.7578,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -1802,7 +1904,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 112.3984,
+     "total_min": 115.1015,
      "total_fare_idr": 6000,
      "transfers": 1,
      "reroute_message": null,
@@ -1833,7 +1935,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 4.0547
+       "duration_min": 6.7578
       }
      ]
     }
@@ -1881,6 +1983,13 @@
      "distance_km": 1.0556,
      "minutes": 14.0751,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 3.1695,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -1891,7 +2000,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 61.5786,
+     "total_min": 60.7862,
      "total_fare_idr": 3000,
      "transfers": 1,
      "reroute_message": null,
@@ -1922,7 +2031,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 3.9618
+       "duration_min": 3.1695
       }
      ]
     }
@@ -1970,6 +2079,13 @@
      "distance_km": 1.0556,
      "minutes": 14.0751,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 3.1695,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -1980,7 +2096,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 61.5786,
+     "total_min": 60.7862,
      "total_fare_idr": 3000,
      "transfers": 1,
      "reroute_message": null,
@@ -2011,7 +2127,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 3.9618
+       "duration_min": 3.1695
       }
      ]
     }
@@ -2059,6 +2175,13 @@
      "distance_km": 1.0556,
      "minutes": 14.0751,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 6.603,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -2069,7 +2192,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 61.5786,
+     "total_min": 64.2198,
      "total_fare_idr": 3000,
      "transfers": 1,
      "reroute_message": null,
@@ -2100,7 +2223,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 3.9618
+       "duration_min": 6.603
       }
      ]
     }
@@ -2130,14 +2253,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 2.746,
-     "minutes": 8.2379,
+     "minutes": 6.5903,
      "severe_jam": false
     },
     {
      "stop_id": "JNG",
      "mode": "drive",
      "distance_km": 2.7846,
-     "minutes": 8.3539,
+     "minutes": 6.6831,
      "severe_jam": false
     }
    ],
@@ -2165,7 +2288,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 33.5718,
+     "total_min": 31.9242,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -2175,7 +2298,7 @@
        "route_id": null,
        "from": "__origin__",
        "to": "MRI",
-       "duration_min": 8.2379
+       "duration_min": 6.5903
       },
       {
        "mode": "krl",
@@ -2219,14 +2342,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 2.746,
-     "minutes": 8.2379,
+     "minutes": 6.5903,
      "severe_jam": false
     },
     {
      "stop_id": "JNG",
      "mode": "drive",
      "distance_km": 2.7846,
-     "minutes": 8.3539,
+     "minutes": 6.6831,
      "severe_jam": false
     }
    ],
@@ -2254,7 +2377,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 33.5718,
+     "total_min": 31.9242,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -2264,7 +2387,7 @@
        "route_id": null,
        "from": "__origin__",
        "to": "MRI",
-       "duration_min": 8.2379
+       "duration_min": 6.5903
       },
       {
        "mode": "krl",
@@ -2308,14 +2431,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 2.746,
-     "minutes": 8.2379,
+     "minutes": 13.7298,
      "severe_jam": false
     },
     {
      "stop_id": "JNG",
      "mode": "drive",
      "distance_km": 2.7846,
-     "minutes": 8.3539,
+     "minutes": 13.9231,
      "severe_jam": false
     }
    ],
@@ -2343,24 +2466,24 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 33.5718,
+     "total_min": 34.1753,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
      "legs": [
       {
-       "mode": "drive",
+       "mode": "walk",
        "route_id": null,
        "from": "__origin__",
-       "to": "MRI",
-       "duration_min": 8.2379
+       "to": "TEB",
+       "duration_min": 5.4914
       },
       {
        "mode": "krl",
        "route_id": "KRL-BOGOR:0",
-       "from": "MRI",
+       "from": "TEB",
        "to": "JAKK",
-       "duration_min": 20.08
+       "duration_min": 23.43
       },
       {
        "mode": "walk",
@@ -2397,14 +2520,14 @@
      "stop_id": "TEB",
      "mode": "drive",
      "distance_km": 2.4493,
-     "minutes": 7.3478,
+     "minutes": 5.8782,
      "severe_jam": false
     },
     {
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 3.0786,
-     "minutes": 9.2359,
+     "minutes": 7.3887,
      "severe_jam": false
     }
    ],
@@ -2429,6 +2552,13 @@
      "distance_km": 1.2597,
      "minutes": 16.7955,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 7.7966,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -2436,10 +2566,9 @@
      "badges": [
       "fastest",
       "cheapest",
-      "fewest_transfers",
-      "least_crowded"
+      "fewest_transfers"
      ],
-     "total_min": 28.827,
+     "total_min": 26.8779,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -2463,7 +2592,39 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 9.7458
+       "duration_min": 7.7966
+      }
+     ]
+    },
+    {
+     "badges": [
+      "least_crowded"
+     ],
+     "total_min": 29.1453,
+     "total_fare_idr": 3000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 7.3887
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "KAT",
+       "duration_min": 13.96
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "KAT",
+       "to": "__destination__",
+       "duration_min": 7.7966
       }
      ]
     }
@@ -2493,14 +2654,14 @@
      "stop_id": "TEB",
      "mode": "drive",
      "distance_km": 2.4493,
-     "minutes": 7.3478,
+     "minutes": 5.8782,
      "severe_jam": false
     },
     {
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 3.0786,
-     "minutes": 9.2359,
+     "minutes": 7.3887,
      "severe_jam": false
     }
    ],
@@ -2525,6 +2686,13 @@
      "distance_km": 1.2597,
      "minutes": 16.7955,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 7.7966,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -2535,7 +2703,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 28.827,
+     "total_min": 26.8779,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -2559,7 +2727,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 9.7458
+       "duration_min": 7.7966
       }
      ]
     }
@@ -2589,14 +2757,14 @@
      "stop_id": "TEB",
      "mode": "drive",
      "distance_km": 2.4493,
-     "minutes": 7.3478,
+     "minutes": 12.2463,
      "severe_jam": false
     },
     {
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 3.0786,
-     "minutes": 9.2359,
+     "minutes": 15.3931,
      "severe_jam": false
     }
    ],
@@ -2621,6 +2789,13 @@
      "distance_km": 1.2597,
      "minutes": 16.7955,
      "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 16.243,
+     "severe_jam": false
     }
    ],
    "expected_itineraries": [
@@ -2631,7 +2806,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 28.827,
+     "total_min": 35.3242,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -2655,7 +2830,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 9.7458
+       "duration_min": 16.243
       }
      ]
     }
@@ -2694,14 +2869,21 @@
      "stop_id": "TJ-BI",
      "mode": "drive",
      "distance_km": 1.6007,
-     "minutes": 4.802,
+     "minutes": 3.8416,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-SRN",
      "mode": "drive",
      "distance_km": 1.6546,
-     "minutes": 4.9637,
+     "minutes": 3.9709,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 5.3167,
      "severe_jam": false
     }
    ],
@@ -2751,7 +2933,7 @@
      "badges": [
       "least_crowded"
      ],
-     "total_min": 41.5405,
+     "total_min": 40.2113,
      "total_fare_idr": 3000,
      "transfers": 1,
      "reroute_message": null,
@@ -2782,7 +2964,7 @@
        "route_id": null,
        "from": "KAT",
        "to": "__destination__",
-       "duration_min": 6.6458
+       "duration_min": 5.3167
       }
      ]
     }
@@ -2821,14 +3003,21 @@
      "stop_id": "TJ-BI",
      "mode": "drive",
      "distance_km": 1.6007,
-     "minutes": 4.802,
+     "minutes": 3.8416,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-SRN",
      "mode": "drive",
      "distance_km": 1.6546,
-     "minutes": 4.9637,
+     "minutes": 3.9709,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 5.3167,
      "severe_jam": false
     }
    ],
@@ -2910,14 +3099,21 @@
      "stop_id": "TJ-BI",
      "mode": "drive",
      "distance_km": 1.6007,
-     "minutes": 4.802,
+     "minutes": 8.0034,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-SRN",
      "mode": "drive",
      "distance_km": 1.6546,
-     "minutes": 4.9637,
+     "minutes": 8.2728,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 11.0764,
      "severe_jam": false
     }
    ],
@@ -2926,7 +3122,8 @@
      "badges": [
       "fastest",
       "cheapest",
-      "fewest_transfers"
+      "fewest_transfers",
+      "least_crowded"
      ],
      "total_min": 40.1956,
      "total_fare_idr": 3000,
@@ -2960,45 +3157,6 @@
        "from": "THB",
        "to": "__destination__",
        "duration_min": 2.371
-      }
-     ]
-    },
-    {
-     "badges": [
-      "least_crowded"
-     ],
-     "total_min": 41.5405,
-     "total_fare_idr": 3000,
-     "transfers": 1,
-     "reroute_message": null,
-     "legs": [
-      {
-       "mode": "walk",
-       "route_id": null,
-       "from": "__origin__",
-       "to": "PSM",
-       "duration_min": 1.6546
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-BOGOR:0",
-       "from": "PSM",
-       "to": "MRI",
-       "duration_min": 19.28
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-CIKARANG:0",
-       "from": "MRI",
-       "to": "KAT",
-       "duration_min": 13.96
-      },
-      {
-       "mode": "drive",
-       "route_id": null,
-       "from": "KAT",
-       "to": "__destination__",
-       "duration_min": 6.6458
       }
      ]
     }
@@ -3037,64 +3195,33 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.4476,
-     "minutes": 4.3428,
+     "minutes": 3.4742,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-MNS",
      "mode": "drive",
      "distance_km": 1.6241,
-     "minutes": 4.8722,
+     "minutes": 3.8978,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 7.7656,
      "severe_jam": false
     }
    ],
    "expected_itineraries": [
     {
      "badges": [
-      "fastest"
-     ],
-     "total_min": 35.7392,
-     "total_fare_idr": 3000,
-     "transfers": 1,
-     "reroute_message": null,
-     "legs": [
-      {
-       "mode": "walk",
-       "route_id": null,
-       "from": "__origin__",
-       "to": "KLD",
-       "duration_min": 0.7664
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-CIKARANG:0",
-       "from": "KLD",
-       "to": "MRI",
-       "duration_min": 16.63
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-BOGOR:0",
-       "from": "MRI",
-       "to": "JUA",
-       "duration_min": 14.0
-      },
-      {
-       "mode": "drive",
-       "route_id": null,
-       "from": "JUA",
-       "to": "__destination__",
-       "duration_min": 4.3428
-      }
-     ]
-    },
-    {
-     "badges": [
+      "fastest",
       "cheapest",
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 36.4935,
+     "total_min": 34.552,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -3118,7 +3245,7 @@
        "route_id": null,
        "from": "THB",
        "to": "__destination__",
-       "duration_min": 9.707
+       "duration_min": 7.7656
       }
      ]
     }
@@ -3157,64 +3284,33 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.4476,
-     "minutes": 4.3428,
+     "minutes": 3.4742,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-MNS",
      "mode": "drive",
      "distance_km": 1.6241,
-     "minutes": 4.8722,
+     "minutes": 3.8978,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 7.7656,
      "severe_jam": false
     }
    ],
    "expected_itineraries": [
     {
      "badges": [
-      "fastest"
-     ],
-     "total_min": 35.7392,
-     "total_fare_idr": 3000,
-     "transfers": 1,
-     "reroute_message": null,
-     "legs": [
-      {
-       "mode": "walk",
-       "route_id": null,
-       "from": "__origin__",
-       "to": "KLD",
-       "duration_min": 0.7664
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-CIKARANG:0",
-       "from": "KLD",
-       "to": "MRI",
-       "duration_min": 16.63
-      },
-      {
-       "mode": "krl",
-       "route_id": "KRL-BOGOR:0",
-       "from": "MRI",
-       "to": "JUA",
-       "duration_min": 14.0
-      },
-      {
-       "mode": "drive",
-       "route_id": null,
-       "from": "JUA",
-       "to": "__destination__",
-       "duration_min": 4.3428
-      }
-     ]
-    },
-    {
-     "badges": [
+      "fastest",
       "cheapest",
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 36.4935,
+     "total_min": 34.552,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -3238,7 +3334,7 @@
        "route_id": null,
        "from": "THB",
        "to": "__destination__",
-       "duration_min": 9.707
+       "duration_min": 7.7656
       }
      ]
     }
@@ -3277,14 +3373,21 @@
      "stop_id": "JUA",
      "mode": "drive",
      "distance_km": 1.4476,
-     "minutes": 4.3428,
+     "minutes": 7.238,
      "severe_jam": false
     },
     {
      "stop_id": "TJ-MNS",
      "mode": "drive",
      "distance_km": 1.6241,
-     "minutes": 4.8722,
+     "minutes": 8.1204,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 16.1784,
      "severe_jam": false
     }
    ],
@@ -3293,7 +3396,7 @@
      "badges": [
       "fastest"
      ],
-     "total_min": 35.7392,
+     "total_min": 38.6344,
      "total_fare_idr": 3000,
      "transfers": 1,
      "reroute_message": null,
@@ -3324,7 +3427,7 @@
        "route_id": null,
        "from": "JUA",
        "to": "__destination__",
-       "duration_min": 4.3428
+       "duration_min": 7.238
       }
      ]
     },
@@ -3334,7 +3437,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 36.4935,
+     "total_min": 42.9648,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": null,
@@ -3358,7 +3461,7 @@
        "route_id": null,
        "from": "THB",
        "to": "__destination__",
-       "duration_min": 9.707
+       "duration_min": 16.1784
       }
      ]
     }
@@ -3388,14 +3491,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 1.9675,
-     "minutes": 5.9026,
+     "minutes": 4.7221,
      "severe_jam": false
     },
     {
      "stop_id": "GDD",
      "mode": "drive",
      "distance_km": 2.3345,
-     "minutes": 7.0034,
+     "minutes": 5.6028,
      "severe_jam": false
     }
    ],
@@ -3418,7 +3521,7 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 5.8681,
      "severe_jam": false
     }
    ],
@@ -3430,7 +3533,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 44.8051,
+     "total_min": 42.1576,
      "total_fare_idr": 5000,
      "transfers": 1,
      "reroute_message": null,
@@ -3440,7 +3543,7 @@
        "route_id": null,
        "from": "__origin__",
        "to": "MRI",
-       "duration_min": 5.9026
+       "duration_min": 4.7221
       },
       {
        "mode": "krl",
@@ -3468,7 +3571,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 5.8681
       }
      ]
     }
@@ -3498,14 +3601,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 1.9675,
-     "minutes": 5.9026,
+     "minutes": 4.7221,
      "severe_jam": false
     },
     {
      "stop_id": "GDD",
      "mode": "drive",
      "distance_km": 2.3345,
-     "minutes": 7.0034,
+     "minutes": 5.6028,
      "severe_jam": false
     }
    ],
@@ -3528,7 +3631,7 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 5.8681,
      "severe_jam": false
     }
    ],
@@ -3540,7 +3643,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 44.8051,
+     "total_min": 42.1576,
      "total_fare_idr": 6500,
      "transfers": 1,
      "reroute_message": null,
@@ -3550,7 +3653,7 @@
        "route_id": null,
        "from": "__origin__",
        "to": "MRI",
-       "duration_min": 5.9026
+       "duration_min": 4.7221
       },
       {
        "mode": "krl",
@@ -3578,7 +3681,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 5.8681
       }
      ]
     }
@@ -3608,14 +3711,14 @@
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 1.9675,
-     "minutes": 5.9026,
+     "minutes": 9.8377,
      "severe_jam": false
     },
     {
      "stop_id": "GDD",
      "mode": "drive",
      "distance_km": 2.3345,
-     "minutes": 7.0034,
+     "minutes": 11.6724,
      "severe_jam": false
     }
    ],
@@ -3638,19 +3741,70 @@
      "stop_id": "TJ-BSN",
      "mode": "drive",
      "distance_km": 2.445,
-     "minutes": 7.3351,
+     "minutes": 12.2251,
      "severe_jam": false
     }
    ],
    "expected_itineraries": [
     {
      "badges": [
-      "fastest",
-      "cheapest",
-      "fewest_transfers",
-      "least_crowded"
+      "fastest"
      ],
-     "total_min": 44.8051,
+     "total_min": 51.0912,
+     "total_fare_idr": 6500,
+     "transfers": 2,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "CKI",
+       "duration_min": 1.6383
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:1",
+       "from": "CKI",
+       "to": "MRI",
+       "duration_min": 7.63
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "SUD",
+       "duration_min": 12.6
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BLM",
+       "duration_min": 21.85
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-BLM",
+       "to": "__destination__",
+       "duration_min": 3.5255
+      }
+     ]
+    },
+    {
+     "badges": [
+      "cheapest",
+      "fewest_transfers"
+     ],
+     "total_min": 51.6606,
      "total_fare_idr": 6500,
      "transfers": 1,
      "reroute_message": null,
@@ -3660,7 +3814,53 @@
        "route_id": null,
        "from": "__origin__",
        "to": "MRI",
-       "duration_min": 5.9026
+       "duration_min": 9.8377
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "SUD",
+       "duration_min": 12.6
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BLM",
+       "duration_min": 21.85
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-BLM",
+       "to": "__destination__",
+       "duration_min": 3.5255
+      }
+     ]
+    },
+    {
+     "badges": [
+      "least_crowded"
+     ],
+     "total_min": 53.6302,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 9.8377
       },
       {
        "mode": "krl",
@@ -3688,7 +3888,7 @@
        "route_id": null,
        "from": "TJ-BSN",
        "to": "__destination__",
-       "duration_min": 7.3351
+       "duration_min": 12.2251
       }
      ]
     }
@@ -3943,7 +4143,7 @@
      "stop_id": "KRI",
      "mode": "drive",
      "distance_km": 2.4609,
-     "minutes": 7.3826,
+     "minutes": 5.9061,
      "severe_jam": false
     }
    ],
@@ -3959,14 +4159,14 @@
      "stop_id": "TEB",
      "mode": "drive",
      "distance_km": 2.4493,
-     "minutes": 7.3478,
+     "minutes": 5.8782,
      "severe_jam": false
     },
     {
      "stop_id": "MRI",
      "mode": "drive",
      "distance_km": 3.0786,
-     "minutes": 9.2359,
+     "minutes": 7.3887,
      "severe_jam": false
     }
    ],
@@ -3978,7 +4178,7 @@
       "fewest_transfers",
       "least_crowded"
      ],
-     "total_min": 36.2738,
+     "total_min": 34.7973,
      "total_fare_idr": 3000,
      "transfers": 0,
      "reroute_message": "Dialihkan via Kranji untuk menghindari macet di sekitar Cakung",
@@ -3988,7 +4188,7 @@
        "route_id": null,
        "from": "__origin__",
        "to": "KRI",
-       "duration_min": 7.3826
+       "duration_min": 5.9061
       },
       {
        "mode": "krl",
