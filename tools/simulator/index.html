@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RouteIn Simulasi</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --bg: #0D1321;
+    --panel: #0F172A;
+    --card: #131D2E;
+    --card-selected: #1A263B;
+    --border: #22304A;
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --accent: #38BDF8;
+    --origin: #3B82F6;
+    --destination: #EF4444;
+    --warn: #F59E0B;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #map { position: absolute; inset: 0; }
+  #panel { position: absolute; top: 12px; left: 12px; bottom: 12px; width: 380px;
+    max-width: calc(100% - 24px); display: flex; flex-direction: column; gap: 10px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; overflow: hidden; z-index: 2; }
+  h1 { margin: 0; font-size: 17px; }
+  h1 span { color: var(--muted); font-weight: 400; }
+  .hint { color: var(--muted); font-size: 13px; margin: 0; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .point { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  select, button { background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--accent); }
+  .chip { padding: 4px 10px; border-radius: 999px; font-size: 12px; }
+  .chip[aria-pressed="false"] { opacity: 0.45; }
+  #status { font-size: 13px; color: var(--muted); min-height: 18px; }
+  #results { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; cursor: pointer; }
+  .card.selected { background: var(--card-selected); border-color: var(--accent); }
+  .badges { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #1E3A5F; color: #BAE6FD; }
+  .summary { display: flex; gap: 12px; font-weight: 600; }
+  .summary .muted { color: var(--muted); font-weight: 400; }
+  .reroute { margin-top: 6px; font-size: 12px; color: var(--warn); }
+  .legs { margin: 8px 0 0; padding: 0; list-style: none; display: none; }
+  .card.selected .legs { display: block; }
+  .legs li { display: flex; gap: 8px; font-size: 12px; padding: 3px 0; border-top: 1px dashed var(--border); }
+  .legs .mode { flex: none; width: 74px; color: var(--muted); }
+  .search { position: relative; }
+  .search input { width: 100%; background: var(--card); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font: inherit; }
+  .search input:focus { outline: none; border-color: var(--accent); }
+  #search-results { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+  #search-results li { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 6px;
+    cursor: pointer; font-size: 13px; }
+  #search-results li:hover { background: var(--card-selected); }
+  #search-results .kind { flex: none; font-size: 11px; color: var(--muted); width: 58px; }
+</style>
+</head>
+<body>
+<div id="map"></div>
+<aside id="panel">
+  <h1>RouteIn <span>· simulasi peta &amp; rute</span></h1>
+  <div class="search">
+    <input id="search" type="search" placeholder="Cari stasiun, halte, atau jalur (mis. Stasun Mangarai)" autocomplete="off">
+    <ul id="search-results"></ul>
+  </div>
+  <p class="hint">Klik peta (atau pilih hasil pencarian) untuk titik awal, lalu tujuan. Pilih jalur untuk menyorotnya.</p>
+  <div class="point"><span class="dot" style="background: var(--origin)"></span><span id="origin-text">Titik awal: belum dipilih</span></div>
+  <div class="point"><span class="dot" style="background: var(--destination)"></span><span id="destination-text">Tujuan: belum dipilih</span></div>
+  <div class="row">
+    <label for="hour">Berangkat pukul</label>
+    <select id="hour"></select>
+    <button id="reset" type="button">Ulang</button>
+  </div>
+  <div class="row" id="group-toggles"></div>
+  <div id="status"></div>
+  <div id="results"></div>
+</aside>
+
+<script>
+const JAKARTA = [106.8456, -6.2088];
+const RIBBON_SPACING_PX = 4.5; // sama dengan parallelRibbonSpacingDp di aplikasi
+const DIMMED_LINE_OPACITY = 0.05; // jalur lain saat satu jalur disorot
+const BADGE_LABELS = {
+  fastest: "Tercepat",
+  cheapest: "Termurah",
+  fewest_transfers: "Paling sedikit transit",
+  least_crowded: "Paling lengang",
+};
+const MODE_LABELS = {
+  walk: "Jalan kaki", drive: "Ojek/mobil", krl: "KRL", mrt: "MRT", lrt: "LRT Jabodebek",
+  lrt_jakarta: "LRT Jakarta", brt: "BRT", metrotrans: "Bus TJ", mikrotrans: "Mikrotrans",
+};
+const GROUPS = { TRAIN: "Kereta", BUS: "Bus", VAN: "Mikrotrans" };
+
+const state = { origin: null, destination: null, itineraries: [], selected: 0,
+  groups: { TRAIN: true, BUS: true, VAN: true } };
+const els = {
+  originText: document.getElementById("origin-text"),
+  destinationText: document.getElementById("destination-text"),
+  hour: document.getElementById("hour"),
+  status: document.getElementById("status"),
+  results: document.getElementById("results"),
+  toggles: document.getElementById("group-toggles"),
+};
+
+// --- Kontrol panel ---
+const nowWib = (new Date().getUTCHours() + 7) % 24;
+for (let h = 0; h < 24; h++) {
+  const option = new Option(`${String(h).padStart(2, "0")}.00`, h, false, h === nowWib);
+  els.hour.add(option);
+}
+for (const [group, label] of Object.entries(GROUPS)) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chip";
+  button.textContent = label;
+  button.setAttribute("aria-pressed", "true");
+  button.addEventListener("click", () => {
+    state.groups[group] = !state.groups[group];
+    button.setAttribute("aria-pressed", String(state.groups[group]));
+    applyGroupFilter();
+  });
+  els.toggles.append(button);
+}
+
+// --- Peta ---
+const map = new maplibregl.Map({
+  container: "map",
+  style: "/style.json",
+  center: JAKARTA,
+  zoom: 11,
+  maxBounds: [[106.0, -6.8], [107.4, -5.9]], // wilayah Jabodetabek, seperti aplikasi
+});
+map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+const originMarker = new maplibregl.Marker({ color: "#3B82F6" });
+const destinationMarker = new maplibregl.Marker({ color: "#EF4444" });
+
+map.on("load", () => {
+  const anchor = map.getLayer("road-labels") ? "road-labels" : undefined;
+  map.addSource("transit-routes", { type: "geojson", data: "/transit_routes.geojson" });
+  map.addSource("transit-stops", { type: "geojson", data: "/transit_stops.geojson" });
+  map.addSource("route", { type: "geojson", data: emptyCollection() });
+
+  const offset = ["*", ["get", "offset_index"], RIBBON_SPACING_PX];
+  map.addLayer({ id: "transit-routes-casing", type: "line", source: "transit-routes",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#0B1120", "line-width": 5.4, "line-offset": offset } }, anchor);
+  map.addLayer({ id: "transit-routes-fill", type: "line", source: "transit-routes",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 3, "line-offset": offset } }, anchor);
+  map.addLayer({ id: "transit-stops", type: "circle", source: "transit-stops",
+    filter: ["any", ["==", ["get", "type"], "TRAIN_STATION"], [">=", ["zoom"], 13]],
+    paint: {
+      "circle-radius": ["case", ["==", ["get", "type"], "TRAIN_STATION"], 4, 2.5],
+      "circle-color": "#F8FAFC",
+      "circle-stroke-color": "#0B1120",
+      "circle-stroke-width": 1,
+    } });
+
+  // Rute terpilih di atas semua garis lain.
+  map.addLayer({ id: "route-casing", type: "line", source: "route",
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": "#FFFFFF", "line-width": 9, "line-opacity": 0.9 } });
+  // line-dasharray tidak bisa berbeda per fitur, jadi dibuat dua lapisan:
+  // garis penuh untuk kendaraan, putus-putus untuk jalan kaki / ojek.
+  map.addLayer({ id: "route-line", type: "line", source: "route",
+    filter: ["!", ["get", "dashed"]],
+    layout: { "line-cap": "round", "line-join": "round" },
+    paint: { "line-color": ["get", "color"], "line-width": 5 } });
+  map.addLayer({ id: "route-line-dashed", type: "line", source: "route",
+    filter: ["get", "dashed"],
+    paint: { "line-color": ["get", "color"], "line-width": 5, "line-dasharray": [1, 1.5] } });
+
+  map.on("mouseenter", "transit-stops", () => { map.getCanvas().style.cursor = "pointer"; });
+  map.on("mouseleave", "transit-stops", () => { map.getCanvas().style.cursor = ""; });
+  els.status.textContent = "Peta siap. Klik untuk memilih titik awal.";
+});
+
+map.on("click", (event) => choosePoint(event.lngLat));
+
+// Titik pertama = titik awal, kedua = tujuan (lalu rute dicari), ketiga = mulai ulang.
+function choosePoint(lngLat) {
+  const point = { lat: lngLat.lat, lon: lngLat.lng };
+  if (!state.origin || state.destination) {
+    state.origin = point;
+    state.destination = null;
+    originMarker.setLngLat(lngLat).addTo(map);
+    destinationMarker.remove();
+    clearResults();
+  } else {
+    state.destination = point;
+    destinationMarker.setLngLat(lngLat).addTo(map);
+    searchRoutes();
+  }
+  updatePointTexts();
+}
+
+els.hour.addEventListener("change", () => { if (state.destination) searchRoutes(); });
+document.getElementById("reset").addEventListener("click", () => {
+  state.origin = state.destination = null;
+  originMarker.remove();
+  destinationMarker.remove();
+  clearResults();
+  updatePointTexts();
+});
+
+// --- Pencarian lokal (acuan perilaku untuk aplikasi) ---
+const searchInput = document.getElementById("search");
+const searchList = document.getElementById("search-results");
+const KIND_LABELS = { TRAIN_STATION: "Stasiun", BUS_STOP: "Halte", LINE: "Jalur" };
+let searchTimer = null;
+
+searchInput.addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(runSearch, 250); // tunggu pengguna berhenti mengetik
+});
+
+async function runSearch() {
+  const query = searchInput.value.trim();
+  if (!query) { searchList.replaceChildren(); clearLineFocus(); return; }
+  const response = await fetch(`/search?q=${encodeURIComponent(query)}`);
+  const results = await response.json();
+  searchList.replaceChildren(...results.map(renderSearchResult));
+}
+
+function renderSearchResult(result) {
+  const item = document.createElement("li");
+  const kind = document.createElement("span");
+  kind.className = "kind";
+  kind.textContent = KIND_LABELS[result.type] + (result.mode ? ` · ${MODE_LABELS[result.mode] ?? result.mode}` : "");
+  const name = document.createElement("span");
+  name.textContent = result.type === "LINE" ? `${result.id} · ${result.name}` : result.name;
+  if (result.color) name.style.color = result.color;
+  item.append(kind, name);
+  item.addEventListener("click", () => chooseSearchResult(result));
+  return item;
+}
+
+function chooseSearchResult(result) {
+  searchList.replaceChildren();
+  if (result.type === "LINE") { focusLine(result.id); return; }
+  clearLineFocus();
+  const lngLat = new maplibregl.LngLat(result.lon, result.lat);
+  choosePoint(lngLat);
+  if (!state.destination) map.flyTo({ center: lngLat, zoom: Math.max(map.getZoom(), 14) });
+}
+
+// PRD F3.1: jalur terpilih tampil penuh, jalur lain diredupkan.
+function focusLine(routeId) {
+  const chosen = ["==", ["get", "route_id"], routeId];
+  // Redup cukup kuat karena di zoom jauh puluhan garis redup bertumpuk.
+  const opacity = ["case", chosen, 1, DIMMED_LINE_OPACITY];
+  for (const layer of ["transit-routes-fill", "transit-routes-casing"]) {
+    map.setPaintProperty(layer, "line-opacity", opacity);
+    map.setLayoutProperty(layer, "line-sort-key", ["case", chosen, 1, 0]); // terpilih di atas
+  }
+  fitToLine(routeId);
+}
+
+// Data jalur diunduh sekali saat pertama kali dibutuhkan (sumber peta hanya tahu URL-nya).
+let routesDataPromise = null;
+
+async function fitToLine(routeId) {
+  routesDataPromise ??= fetch("/transit_routes.geojson").then((r) => r.json());
+  const data = await routesDataPromise;
+  const bounds = new maplibregl.LngLatBounds();
+  for (const feature of data.features) {
+    if (feature.properties.route_id !== routeId) continue;
+    for (const c of feature.geometry.coordinates) bounds.extend(c);
+  }
+  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: 60, bottom: 60, left: 420, right: 60 } });
+}
+
+function clearLineFocus() {
+  if (!map.getLayer("transit-routes-fill")) return;
+  for (const layer of ["transit-routes-fill", "transit-routes-casing"]) {
+    map.setPaintProperty(layer, "line-opacity", 1);
+    map.setLayoutProperty(layer, "line-sort-key", 0);
+  }
+}
+
+function applyGroupFilter() {
+  const shown = Object.keys(state.groups).filter((g) => state.groups[g]);
+  const filter = ["in", ["get", "group"], ["literal", shown]];
+  map.setFilter("transit-routes-casing", filter);
+  map.setFilter("transit-routes-fill", filter);
+}
+
+function updatePointTexts() {
+  const fmt = (p) => `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+  els.originText.textContent = state.origin ? `Titik awal: ${fmt(state.origin)}` : "Titik awal: belum dipilih";
+  els.destinationText.textContent = state.destination ? `Tujuan: ${fmt(state.destination)}` : "Tujuan: belum dipilih";
+}
+
+// --- Pencarian rute ---
+async function searchRoutes() {
+  els.status.textContent = "Mencari rute…";
+  els.results.replaceChildren();
+  const hour = String(els.hour.value).padStart(2, "0");
+  const body = {
+    origin: state.origin,
+    destination: state.destination,
+    depart_at: `2026-12-01T${hour}:00:00`,
+  };
+  const started = performance.now();
+  try {
+    const response = await fetch("/route", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!response.ok) throw new Error(`server menjawab ${response.status}`);
+    const data = await response.json();
+    state.itineraries = data.itineraries;
+    state.selected = 0;
+    const seconds = ((performance.now() - started) / 1000).toFixed(2);
+    els.status.textContent = data.itineraries.length
+      ? `${data.itineraries.length} pilihan rute (${seconds} detik).`
+      : "Tidak ada halte/stasiun dalam 2,5 km dari titik awal atau tujuan.";
+    renderResults();
+  } catch (error) {
+    els.status.textContent = `Gagal mencari rute: ${error.message}`;
+  }
+}
+
+function renderResults() {
+  els.results.replaceChildren(...state.itineraries.map(renderCard));
+  drawSelectedRoute();
+}
+
+function renderCard(itinerary, index) {
+  const card = document.createElement("div");
+  card.className = "card" + (index === state.selected ? " selected" : "");
+  card.addEventListener("click", () => { state.selected = index; renderResults(); });
+
+  const badges = document.createElement("div");
+  badges.className = "badges";
+  for (const badge of itinerary.badges) {
+    const span = document.createElement("span");
+    span.className = "badge";
+    span.textContent = BADGE_LABELS[badge] ?? badge;
+    badges.append(span);
+  }
+
+  const summary = document.createElement("div");
+  summary.className = "summary";
+  summary.innerHTML = `<span>${Math.round(itinerary.total_min)} menit</span>`
+    + `<span>Rp${itinerary.total_fare_idr.toLocaleString("id-ID")}</span>`
+    + `<span class="muted">${itinerary.transfers}× transit</span>`;
+
+  card.append(badges, summary);
+  if (itinerary.reroute_message) {
+    const reroute = document.createElement("div");
+    reroute.className = "reroute";
+    reroute.textContent = "⚠ " + itinerary.reroute_message;
+    card.append(reroute);
+  }
+
+  const legs = document.createElement("ul");
+  legs.className = "legs";
+  for (const leg of itinerary.legs) {
+    const item = document.createElement("li");
+    const mode = document.createElement("span");
+    mode.className = "mode";
+    mode.textContent = MODE_LABELS[leg.mode] ?? leg.mode;
+    const text = document.createElement("span");
+    const route = leg.route_id ? `${leg.route_id.split(":")[0]} · ` : "";
+    text.textContent = `${route}${leg.from_name} → ${leg.to_name} (${Math.round(leg.duration_min)} mnt)`;
+    item.append(mode, text);
+    legs.append(item);
+  }
+  card.append(legs);
+  return card;
+}
+
+function drawSelectedRoute() {
+  const itinerary = state.itineraries[state.selected];
+  if (!itinerary) { map.getSource("route").setData(emptyCollection()); return; }
+  const features = itinerary.legs.map((leg) => ({
+    type: "Feature",
+    geometry: leg.geometry,
+    properties: { color: legColor(leg), dashed: leg.route_id === null },
+  }));
+  map.getSource("route").setData({ type: "FeatureCollection", features });
+
+  const bounds = new maplibregl.LngLatBounds();
+  for (const feature of features) for (const c of feature.geometry.coordinates) bounds.extend(c);
+  if (!bounds.isEmpty()) map.fitBounds(bounds, { padding: { top: 60, bottom: 60, left: 420, right: 60 }, maxZoom: 15 });
+}
+
+function legColor(leg) {
+  if (leg.mode === "walk") return "#CBD5E1";
+  if (leg.mode === "drive") return "#F59E0B";
+  return { krl: "#EC2329", mrt: "#CE0037", lrt: "#20409A", lrt_jakarta: "#F16227",
+    brt: "#2563EB", metrotrans: "#0EA5E9", mikrotrans: "#22C55E" }[leg.mode] ?? "#38BDF8";
+}
+
+function clearResults() {
+  state.itineraries = [];
+  els.results.replaceChildren();
+  els.status.textContent = "";
+  if (map.getSource("route")) map.getSource("route").setData(emptyCollection());
+}
+
+function emptyCollection() { return { type: "FeatureCollection", features: [] }; }
+</script>
+</body>
+</html>
