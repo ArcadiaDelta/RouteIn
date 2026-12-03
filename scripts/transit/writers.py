@@ -14,6 +14,7 @@ from backend.routing.crowd import DEFAULT_PEAK_BY_MODE, NEUTRAL_MULTIPLIER
 from backend.routing.geo import find_close_pairs
 from backend.routing.graph import MAX_WALK_TRANSFER_KM, walk_minutes
 from backend.routing.models import RAIL_MODES, Stop
+from scripts.transit.covered import hub_of, is_covered_transfer
 from scripts.transit.gtfs import SECONDS_PER_HOUR, SECONDS_PER_MINUTE, GtfsFeed
 from scripts.transit.network import (
     RouteVariant,
@@ -25,9 +26,18 @@ from scripts.transit.network import (
     used_stop_ids,
     variant_geometry,
 )
+from scripts.transit.offsets import (
+    OffsetPiece,
+    build_cell_index,
+    densify,
+    split_by_offset,
+)
 from scripts.transit.simplify import douglas_peucker
 
-COORD_DECIMALS = 6  # ±0,1 m, cukup untuk peta
+COORD_DECIMALS = 6  # ±0,1 m, untuk titik halte
+# Garis rute: 5 desimal (±1 m) sudah jauh lebih teliti dari yang terlihat di peta,
+# dan membuat file GeoJSON lebih kecil (ribuan potongan garis paralel).
+ROUTE_COORD_DECIMALS = 5
 STOP_TYPE_BUS = "BUS_STOP"
 STOP_TYPE_TRAIN = "TRAIN_STATION"
 RAIL_OR_BRT_MODES = RAIL_MODES | {"brt"}
@@ -141,22 +151,52 @@ def _write_json(path: Path, content: Any) -> None:
 # --- 1. GeoJSON ---
 
 
+def offset_pieces(
+    feed: GtfsFeed, variants: list[RouteVariant]
+) -> list[tuple[RouteVariant, OffsetPiece]]:
+    """Potong setiap garis rute menurut offset garis paralel (lihat offsets.py).
+
+    Kelompok = `route_id` tanpa arah, supaya dua arah satu koridor dihitung
+    sebagai satu rute (keduanya memang lewat jalan yang sama).
+    """
+    dense = {
+        v.variant_id: densify(douglas_peucker(variant_geometry(feed, v)))
+        for v in variants
+    }
+    index = build_cell_index(
+        [(v.route.route_id, dense[v.variant_id]) for v in variants]
+    )
+    return [
+        (variant, piece)
+        for variant in variants
+        for piece in split_by_offset(
+            variant.route.route_id, dense[variant.variant_id], index
+        )
+    ]
+
+
 def write_routes_geojson(
     path: Path, feed: GtfsFeed, variants: list[RouteVariant]
 ) -> None:
-    """Satu garis per varian rute. `offset_index` sementara 0 (garis paralel menyusul)."""
+    """Garis rute untuk peta, dipotong per `offset_index` (garis paralel).
+
+    Satu varian bisa menjadi beberapa fitur: bagian yang berbagi jalan dengan
+    rute lain mendapat offset ≠ 0, bagian sendirian offset 0.
+    """
     features = []
-    for variant in variants:
+    for number, (variant, piece) in enumerate(offset_pieces(feed, variants)):
         route = variant.route
+        coordinates = [
+            [round(lon, ROUTE_COORD_DECIMALS), round(lat, ROUTE_COORD_DECIMALS)]
+            for lat, lon in douglas_peucker(piece.points)
+        ]
         features.append(
             {
                 "type": "Feature",
-                "geometry": {
-                    "type": "LineString",
-                    "coordinates": simplified_lon_lat(feed, variant),
-                },
+                "geometry": {"type": "LineString", "coordinates": coordinates},
                 "properties": {
                     "id": variant.variant_id,
+                    "piece": number,
                     "route_id": route.route_id,
                     "short_name": route.short_name,
                     "name": route.long_name,
@@ -165,7 +205,7 @@ def write_routes_geojson(
                     "mode": variant.mode,
                     "color": route.color,
                     "text_color": route.text_color,
-                    "offset_index": 0.0,
+                    "offset_index": piece.offset_index,
                 },
             }
         )
@@ -178,6 +218,7 @@ def write_stops_geojson(
     """Satu titik per halte yang dilewati minimal satu rute."""
     serving = serving_variants(variants)
     types = stop_types(variants)
+    hubs = stop_hubs(feed, used_stop_ids(variants))
     features = []
     for stop_id in used_stop_ids(variants):
         stop = feed.stops[stop_id]
@@ -197,6 +238,7 @@ def write_stops_geojson(
                     "type": types[stop_id],
                     "parent_station": stop.parent_station,
                     "route_ids": serving[stop_id],
+                    "covered_hub": hubs[stop_id],
                 },
             }
         )
@@ -233,9 +275,21 @@ def _route_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
     return rows
 
 
+def stop_hubs(feed: GtfsFeed, stop_ids: list[str]) -> dict[str, str | None]:
+    """Simpul beratap tiap halte (lihat covered.py), atau None."""
+    return {
+        stop_id: hub_of(
+            feed.stops[stop_id].name, feed.stops[stop_id].lat, feed.stops[stop_id].lon
+        )
+        for stop_id in stop_ids
+    }
+
+
 def _stop_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
     serving = serving_variants(variants)
     types = stop_types(variants)
+    stop_ids = used_stop_ids(variants)
+    hubs = stop_hubs(feed, stop_ids)
     return [
         (
             stop_id,
@@ -244,17 +298,19 @@ def _stop_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
             feed.stops[stop_id].lat,
             feed.stops[stop_id].lon,
             json.dumps(serving[stop_id]),
-            0,  # isCoveredSkybridge: belum ada datanya
+            int(hubs[stop_id] is not None),  # isCoveredSkybridge
             None,  # data posisi gerbong hanya untuk stasiun kereta
             None,
             None,
         )
-        for stop_id in used_stop_ids(variants)
+        for stop_id in stop_ids
     ]
 
 
 def _edge_rows(
-    segments: list[Segment], walks: list[tuple[str, str, float]]
+    segments: list[Segment],
+    walks: list[tuple[str, str, float]],
+    hubs: dict[str, str | None],
 ) -> list[tuple]:
     rows = [
         (
@@ -271,6 +327,7 @@ def _edge_rows(
     ]
     for a, b, distance in walks:  # jalan kaki dua arah, routeId kosong
         minutes = round(walk_minutes(distance), 3)
+        covered = int(is_covered_transfer(hubs.get(a), hubs.get(b)))
         for start, end in ((a, b), (b, a)):
             rows.append(
                 (
@@ -279,7 +336,7 @@ def _edge_rows(
                     None,
                     minutes,
                     distance_m(distance),
-                    0,
+                    covered,
                     0,
                     NEUTRAL_MULTIPLIER,
                 )
@@ -312,7 +369,7 @@ def write_sqlite(
             "INSERT INTO graph_edges (fromStopId, toStopId, routeId, durationMin, "
             "distanceMeters, isCovered, isRailOrBrt, peakCrowdFactor) "
             "VALUES (?,?,?,?,?,?,?,?)",
-            _edge_rows(segments, walks),
+            _edge_rows(segments, walks, stop_hubs(feed, used_stop_ids(variants))),
         )
         connection.commit()
         connection.execute("VACUUM")  # perkecil ukuran file
