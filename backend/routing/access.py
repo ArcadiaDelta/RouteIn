@@ -30,6 +30,15 @@ SEVERE_JAM_SPEED_KMH = 10.0
 # Batas bawah kecepatan agar tidak membagi dengan nol bila jalan ditutup (0 km/jam).
 MIN_TRAFFIC_SPEED_KMH = 1.0
 
+# --- Perkiraan macet jam sibuk (Blueprint §7.3 `PeakHourTrafficEstimator`) ---
+# Dipakai bila kecepatan lalu lintas tidak diketahui (proxy gagal / kuota habis).
+# Jam sibuk Jakarta: 07.00–09.29 dan 17.00–19.59 WIB (dalam menit sejak 00.00).
+PEAK_WINDOWS_MIN = ((7 * 60, 9 * 60 + 30), (17 * 60, 20 * 60))
+# Sengaja ≥ SEVERE_JAM_SPEED_KMH: tebakan tidak boleh memicu pesan pengalihan.
+PEAK_ESTIMATED_SPEED_KMH = 12.0
+OFF_PEAK_ESTIMATED_SPEED_KMH = 25.0
+MINUTES_PER_HOUR_INT = 60
+
 # --- Layanan eksternal ---
 HTTP_TIMEOUT_SECONDS = 3.0
 OSRM_CACHE_TTL_SECONDS = 60 * 60  # 1 jam: jalur jalan jarang berubah
@@ -53,6 +62,7 @@ class AccessEstimate:
     minutes: float
     severe_jam: bool = False
     traffic_unknown: bool = False
+    traffic_estimated: bool = False  # durasi dari perkiraan jam sibuk, bukan data
     geometry: tuple[LonLat, ...] | None = None
 
 
@@ -78,6 +88,34 @@ def choose_access_mode(straight_km: float) -> Mode:
 def minutes_at_speed(distance_km: float, speed_kmh: float) -> float:
     """Waktu tempuh (menit) untuk jarak `distance_km` pada kecepatan `speed_kmh`."""
     return distance_km / speed_kmh * MINUTES_PER_HOUR
+
+
+def is_peak_hour(hour: int, minute: int = 0) -> bool:
+    """True bila jam:menit (WIB) ada di jam sibuk jalan raya."""
+    clock = hour * MINUTES_PER_HOUR_INT + minute
+    return any(start <= clock < end for start, end in PEAK_WINDOWS_MIN)
+
+
+def estimated_speed_kmh(hour: int) -> float:
+    """Kecepatan berkendara perkiraan bila data lalu lintas tidak ada."""
+    if is_peak_hour(hour):
+        return PEAK_ESTIMATED_SPEED_KMH
+    return OFF_PEAK_ESTIMATED_SPEED_KMH
+
+
+def apply_peak_hour_estimate(estimate: AccessEstimate, hour: int) -> AccessEstimate:
+    """Ganti durasi akses berkendara yang kecepatannya tidak diketahui dengan perkiraan.
+
+    Hanya untuk akses berkendara dengan `traffic_unknown`. Akses jalan kaki dan
+    akses yang kecepatannya diketahui tidak diubah.
+    """
+    if estimate.mode != DRIVE or not estimate.traffic_unknown:
+        return estimate
+    return replace(
+        estimate,
+        minutes=minutes_at_speed(estimate.distance_km, estimated_speed_kmh(hour)),
+        traffic_estimated=True,
+    )
 
 
 def apply_traffic(

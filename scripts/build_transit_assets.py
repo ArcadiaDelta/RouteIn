@@ -9,6 +9,7 @@ Keluaran:
     app/src/main/assets/transit/transit_routes.geojson
     app/src/main/assets/transit/transit_stops.geojson
     app/src/main/assets/transit/routein_transit.db
+    app/src/main/assets/transit/search_index.json
     data/processed/network.json
 """
 
@@ -21,6 +22,7 @@ from backend.routing.models import RAIL_MODES
 from scripts.transit.gtfs import GtfsFeed, read_feed
 from scripts.transit.network import build_segments, build_variants, used_stop_ids
 from scripts.transit.osm_rail import build_rail_data, download_osm_rail, load_osm_rail
+from scripts.transit.search_index import build_search_index, write_search_index
 from scripts.transit.writers import (
     walk_transfers,
     write_network_json,
@@ -83,6 +85,8 @@ def build(
     write_stops_geojson(assets_dir / "transit_stops.geojson", feed, variants)
     write_sqlite(assets_dir / "routein_transit.db", feed, variants, segments, walks)
     write_network_json(network_path, feed, variants, segments)
+    search_entries = build_search_index(feed, variants)
+    write_search_index(assets_dir / "search_index.json", search_entries)
 
     rail_count = sum(1 for v in variants if v.mode in RAIL_MODES)
     print(

@@ -21,13 +21,17 @@ from pathlib import Path
 from typing import Any
 
 from backend.routing import access, crowd, fares, geo, graph, planner, weights
-from backend.routing.access import AccessEstimate, AccessProvider
+from backend.routing.access import (
+    AccessEstimate,
+    AccessProvider,
+    apply_peak_hour_estimate,
+)
 from backend.routing.dedupe import BADGE_ORDER
 from backend.routing.fares import FareConfig
-from backend.routing.geo import find_close_pairs, nearest_stops
+from backend.routing.geo import find_close_pairs
 from backend.routing.graph import TransitGraph, build_graph, load_network
 from backend.routing.models import Itinerary, Stop
-from backend.routing.planner import Point, plan_trip
+from backend.routing.planner import Point, candidate_stops, plan_trip
 from backend.routing.weights import TripContext
 from tests.routing.test_planner_scenarios import (
     FIXTURE_PATH,
@@ -107,6 +111,15 @@ def rules_section() -> dict[str, Any]:
             "→ bayar penuh. Layanan premium (> tarif standar) tidak ikut batas "
             "integrasi."
         ),
+        "peak_hour_estimate": {
+            "windows_min": [list(window) for window in access.PEAK_WINDOWS_MIN],
+            "peak_speed_kmh": access.PEAK_ESTIMATED_SPEED_KMH,
+            "off_peak_speed_kmh": access.OFF_PEAK_ESTIMATED_SPEED_KMH,
+            "note": (
+                "Hanya untuk akses berkendara yang kecepatannya tidak diketahui. "
+                "Angka di origin_access/destination_access sudah memakainya."
+            ),
+        },
         "walk_rule": (
             "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke "
             "titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan "
@@ -131,13 +144,21 @@ def graph_section(transit_graph: TransitGraph) -> dict[str, Any]:
 
 
 def _access_list(
-    transit_graph: TransitGraph, point: Point, recorder: RecordingAccess, to_stop: bool
+    transit_graph: TransitGraph,
+    point: Point,
+    recorder: RecordingAccess,
+    to_stop: bool,
+    hour: int,
 ) -> list[dict[str, Any]]:
-    """Perkiraan akses ke halte kandidat, urut dari yang terdekat."""
-    nearby = nearest_stops(transit_graph.stops.values(), point.lat, point.lon)
+    """Akses ke **semua** halte kandidat (3 terdekat + stasiun tambahan), urut jarak.
+
+    Angkanya sudah termasuk perkiraan jam sibuk, persis seperti yang dipakai
+    mesin rute. Kotlin memakai angka ini apa adanya (tidak menghitung ulang).
+    """
     result = []
-    for stop, _ in nearby:
-        estimate = recorder.recorded[(to_stop, stop.id)]
+    for stop in candidate_stops(transit_graph, point):
+        recorded = recorder.recorded[(to_stop, stop.id)]
+        estimate = apply_peak_hour_estimate(recorded, hour)
         result.append(
             {
                 "stop_id": stop.id,
@@ -191,8 +212,10 @@ def build_case(
         "hour": hour,
         "origin": {"lat": origin.lat, "lon": origin.lon},
         "destination": {"lat": destination.lat, "lon": destination.lon},
-        "origin_access": _access_list(transit_graph, origin, recorder, True),
-        "destination_access": _access_list(transit_graph, destination, recorder, False),
+        "origin_access": _access_list(transit_graph, origin, recorder, True, hour),
+        "destination_access": _access_list(
+            transit_graph, destination, recorder, False, hour
+        ),
         "expected_itineraries": [_itinerary_json(it) for it in itineraries],
     }
 

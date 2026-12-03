@@ -8,7 +8,11 @@ import asyncio
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from backend.routing.access import AccessEstimate, AccessProvider
+from backend.routing.access import (
+    AccessEstimate,
+    AccessProvider,
+    apply_peak_hour_estimate,
+)
 from backend.routing.dedupe import merge_duplicates
 from backend.routing.dijkstra import find_path
 from backend.routing.geo import nearest_stops
@@ -106,20 +110,27 @@ def candidate_stops(graph: TransitGraph, point: Point) -> list[Stop]:
 
 
 async def find_candidates(
-    graph: TransitGraph, point: Point, access: AccessProvider, *, to_stop: bool
+    graph: TransitGraph,
+    point: Point,
+    access: AccessProvider,
+    *,
+    to_stop: bool,
+    hour: int,
 ) -> list[Candidate]:
     """Halte kandidat dari `point` (lihat `candidate_stops`) beserta aksesnya.
 
     Perkiraan akses ke semua kandidat diminta **bersamaan** (`asyncio.gather`),
     jadi waktu tunggunya kira-kira sama dengan satu permintaan, bukan lima.
     `to_stop=True` untuk sisi awal (titik → halte), False untuk sisi tujuan.
+    Akses berkendara yang kecepatannya tidak diketahui diganti perkiraan jam
+    sibuk (`apply_peak_hour_estimate`) memakai jam keberangkatan `hour`.
     """
     nearby = candidate_stops(graph, point)
     estimates = await asyncio.gather(
         *(access.estimate(point.lat, point.lon, s, to_stop=to_stop) for s in nearby)
     )
     return [
-        Candidate(stop, estimate)
+        Candidate(stop, apply_peak_hour_estimate(estimate, hour))
         for stop, estimate in zip(nearby, estimates, strict=True)
     ]
 
@@ -219,8 +230,8 @@ async def plan_trip(
     dalam radius atau tujuan tidak terjangkau.
     """
     origin_candidates, destination_candidates = await asyncio.gather(
-        find_candidates(graph, origin, access, to_stop=True),
-        find_candidates(graph, destination, access, to_stop=False),
+        find_candidates(graph, origin, access, to_stop=True, hour=trip.hour),
+        find_candidates(graph, destination, access, to_stop=False, hour=trip.hour),
     )
     if not origin_candidates or not destination_candidates:
         return []
