@@ -1,8 +1,9 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme for RouteIn (Material 3 Dark) -->
+    <!-- Tema RouteIn v2 gelap (coklat + oranye). -->
     <style name="Theme.RouteIn" parent="Theme.Material3.Dark.NoActionBar">
-        <item name="android:statusBarColor">#0B1120</item>
-        <item name="android:navigationBarColor">#0B1120</item>
-        <item name="android:windowBackground">#0D1321</item>
+        <item name="android:statusBarColor">#0F0B08</item>
+        <item name="android:navigationBarColor">#0F0B08</item>
+        <item name="android:windowBackground">#2A1A14</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

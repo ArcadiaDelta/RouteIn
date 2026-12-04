@@ -5,6 +5,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.routein.app.data.local.PreferencesRepository
 import com.routein.app.data.offline.OfflineMapManager
+import com.routein.app.ui.theme.ThemeMode
+import com.routein.app.ui.theme.ThemeState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +27,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             offlineMapManager.status.collect { status ->
                 _uiState.update { it.copy(offlineMapStatus = status) }
+            }
+        }
+        viewModelScope.launch {
+            preferencesRepository.themeModeFlow.collect { name ->
+                ThemeState.mode = ThemeMode.entries.firstOrNull { it.name == name } ?: ThemeMode.SYSTEM
             }
         }
         viewModelScope.launch {
@@ -56,6 +63,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             }
             state.copy(visibleGroups = current)
         }
+    }
+
+    /** Pilihan tampilan (ikuti sistem / terang / gelap); langsung berlaku dan disimpan. */
+    fun setThemeMode(mode: ThemeMode) {
+        ThemeState.mode = mode
+        viewModelScope.launch { preferencesRepository.setThemeMode(mode.name) }
     }
 
     fun toggleShowPois(show: Boolean) {

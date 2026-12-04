@@ -20,14 +20,28 @@ import com.routein.app.ui.alarm.SleepAlarmScreen
 import com.routein.app.ui.explore.ExploreMapScreen
 import com.routein.app.ui.navigation.BottomNavBar
 import com.routein.app.ui.pathfinder.PathfinderScreen
+import com.routein.app.ui.pathfinder.PathfinderViewModel
+import com.routein.app.ui.pathfinder.FavoriteDialogView
+import androidx.compose.runtime.LaunchedEffect
+import com.routein.app.ui.route.ActiveRouteScreen
+import com.routein.app.ui.splash.RouteInSplash
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.routein.app.ui.settings.SettingsScreen
 import com.routein.app.ui.state.MainTab
 import com.routein.app.ui.state.MainViewModel
 import com.routein.app.ui.theme.RouteInTheme
+import com.routein.app.ui.theme.SurfaceChip
+import com.routein.app.ui.theme.TextPrimary
+import androidx.compose.material3.Snackbar
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    // Dibuat saat aplikasi dibuka supaya data transit sudah dimuat sebelum tab Pathfinder dibuka.
+    private val pathfinderViewModel: PathfinderViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -35,11 +49,41 @@ class MainActivity : ComponentActivity() {
         setContent {
             RouteInTheme {
                 val uiState by viewModel.uiState.collectAsState()
+                val pathfinderState by pathfinderViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
-                Scaffold(
+                // Pesan favorit ("Disimpan ke favorit", dll.) sebagai snackbar.
+                LaunchedEffect(pathfinderState.message) {
+                    val message = pathfinderState.message ?: return@LaunchedEffect
+                    // Reset setelah snackbar selesai; reset lebih awal akan membatalkan efek ini.
+                    snackbarHostState.showSnackbar(message)
+                    pathfinderViewModel.messageShown()
+                }
+                // Layar utama (peta) baru dipasang saat splash mulai memudar, supaya animasi
+                // splash tidak berebut thread utama dengan pemuatan peta. Data transit tetap
+                // dimuat di latar sejak awal oleh PathfinderViewModel.
+                var showSplash by rememberSaveable { mutableStateOf(true) }
+                var showMain by rememberSaveable { mutableStateOf(false) }
+
+                pathfinderState.favoriteDialog?.let { dialog ->
+                    FavoriteDialogView(
+                        dialog = dialog,
+                        onConfirm = pathfinderViewModel::confirmFavoriteDialog,
+                        onDismiss = pathfinderViewModel::dismissFavoriteDialog,
+                    )
+                }
+
+                if (showMain || !showSplash) Scaffold(
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    snackbarHost = {
+                        SnackbarHost(snackbarHostState) { data ->
+                            Snackbar(
+                                snackbarData = data,
+                                containerColor = SurfaceChip,
+                                contentColor = TextPrimary,
+                            )
+                        }
+                    },
                     bottomBar = {
                         BottomNavBar(
                             activeTab = uiState.activeTab,
@@ -54,7 +98,28 @@ class MainActivity : ComponentActivity() {
                             .padding(paddingValues)
                     ) {
                         when (uiState.activeTab) {
-                            MainTab.EXPLORE -> ExploreMapScreen(
+                            // Rute Aktif (Blueprint §6.3) menggantikan mode Explore selama terbuka.
+                            MainTab.EXPLORE -> if (pathfinderState.isRouteViewActive) {
+                                ActiveRouteScreen(
+                                    state = pathfinderState,
+                                    routeInfo = { id -> pathfinderViewModel.network?.routes?.get(id) },
+                                    isOfflineMode = uiState.smartModes.offlineModeEnabled,
+                                    offlineMapFile = viewModel.getOfflineMapFile(),
+                                    onBack = { pathfinderViewModel.closeRouteView() },
+                                    onEdit = { side ->
+                                        viewModel.selectTab(MainTab.PATHFINDER)
+                                        pathfinderViewModel.startEditing(side)
+                                    },
+                                    onSwap = { pathfinderViewModel.swap() },
+                                    onSelectRoute = { pathfinderViewModel.select(it) },
+                                    onOpenSteps = { viewModel.selectTab(MainTab.PATHFINDER) },
+                                    onFavorite = {
+                                        val favorite = pathfinderState.currentFavorite
+                                        if (favorite == null) pathfinderViewModel.requestSaveFavorite()
+                                        else pathfinderViewModel.requestRenameFavorite(favorite)
+                                    },
+                                )
+                            } else ExploreMapScreen(
                                 uiState = uiState,
                                 offlineMapFile = viewModel.getOfflineMapFile(),
                                 onSearchClick = { /* Handled in Phase 2 */ },
@@ -68,7 +133,13 @@ class MainActivity : ComponentActivity() {
                                 onResetFocus = { viewModel.resetFocusedRoute() },
                                 onNavigateToSettings = { viewModel.selectTab(MainTab.SETTINGS) }
                             )
-                            MainTab.PATHFINDER -> PathfinderScreen()
+                            MainTab.PATHFINDER -> PathfinderScreen(
+                                viewModel = pathfinderViewModel,
+                                onOpenRoute = { routeId ->
+                                    pathfinderViewModel.openRoute(routeId)
+                                    viewModel.selectTab(MainTab.EXPLORE)
+                                },
+                            )
                             MainTab.SLEEP_ALARM -> SleepAlarmScreen()
                             MainTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
@@ -76,10 +147,21 @@ class MainActivity : ComponentActivity() {
                                 onToggleShowPois = { viewModel.toggleShowPois(it) },
                                 onUpdateParallelSpacing = { viewModel.updateParallelSpacing(it) },
                                 onDownloadOfflineMap = { viewModel.downloadOfflineMap() },
-                                onDeleteOfflineMap = { viewModel.deleteOfflineMap() }
+                                onDeleteOfflineMap = { viewModel.deleteOfflineMap() },
+                                onSetThemeMode = { viewModel.setThemeMode(it) }
                             )
                         }
                     }
+                }
+
+                // Splash "adegan kota" saat aplikasi dibuka; tetap tampil sebagai layar memuat
+                // sampai data transit siap (minimal ±3,7 detik, ketuk untuk melewati).
+                if (showSplash) {
+                    RouteInSplash(
+                        isAppReady = !pathfinderState.isNetworkLoading,
+                        onExitStarted = { showMain = true },
+                        onFinished = { showSplash = false },
+                    )
                 }
             }
         }

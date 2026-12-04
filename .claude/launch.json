@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["web/dev_server.py", "--lan"],
+      "port": 8000
+    },
+    {
+      "name": "routein-ui-demo",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["-m", "http.server", "8765", "--bind", "127.0.0.1", "--directory", "C:/Users/LENOVO/AppData/Local/Temp/claude/95db0b6adc4da1db/0c4bc38f-4601-418b-982a-0708e8957c71/scratchpad/routein"],
+      "port": 8765
+    }
+  ]
+}
