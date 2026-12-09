@@ -19,9 +19,8 @@ import java.io.File
  * SQLite tidak bisa membuka file langsung dari assets, jadi database disalin dulu
  * ke `noBackupFilesDir` (disalin ulang setiap kali aplikasi dipasang/diperbarui).
  */
-class TransitAssetRepository(private val context: Context) {
-    private val mutex = Mutex()
-    @Volatile private var cached: TransitNetwork? = null
+class TransitAssetRepository(context: Context) {
+    private val context: Context = context.applicationContext
 
     suspend fun network(): TransitNetwork {
         cached?.let { return it }
@@ -116,6 +115,10 @@ class TransitAssetRepository(private val context: Context) {
     }
 
     companion object {
+        // Satu salinan untuk seluruh aplikasi (Pathfinder, Sleep Alarm): graf dibangun sekali.
+        private val mutex = Mutex()
+        @Volatile private var cached: TransitNetwork? = null
+
         const val TRANSIT_DB = "transit/routein_transit.db"
         const val ROUTES_GEOJSON = "transit/transit_routes.geojson"
     }

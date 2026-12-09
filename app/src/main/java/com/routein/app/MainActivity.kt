@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.routein.app.ui.alarm.SleepAlarmScreen
+import com.routein.app.ui.alarm.SleepAlarmViewModel
 import com.routein.app.ui.explore.ExploreMapScreen
 import com.routein.app.ui.navigation.BottomNavBar
 import com.routein.app.ui.pathfinder.PathfinderScreen
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
     // Dibuat saat aplikasi dibuka supaya data transit sudah dimuat sebelum tab Pathfinder dibuka.
     private val pathfinderViewModel: PathfinderViewModel by viewModels()
+    private val sleepAlarmViewModel: SleepAlarmViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -50,6 +52,7 @@ class MainActivity : ComponentActivity() {
             RouteInTheme {
                 val uiState by viewModel.uiState.collectAsState()
                 val pathfinderState by pathfinderViewModel.state.collectAsState()
+                val alarmStatus by sleepAlarmViewModel.status.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 // Pesan favorit ("Disimpan ke favorit", dll.) sebagai snackbar.
@@ -87,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     bottomBar = {
                         BottomNavBar(
                             activeTab = uiState.activeTab,
-                            isSleepAlarmActive = uiState.sleepAlarm.isEnabled,
+                            isSleepAlarmActive = alarmStatus.monitoring || alarmStatus.ringing,
                             onTabSelected = { viewModel.selectTab(it) }
                         )
                     }
@@ -118,6 +121,12 @@ class MainActivity : ComponentActivity() {
                                         if (favorite == null) pathfinderViewModel.requestSaveFavorite()
                                         else pathfinderViewModel.requestRenameFavorite(favorite)
                                     },
+                                    onSleepAlarm = { stopId ->
+                                        pathfinderViewModel.network?.stopRows?.get(stopId)?.let { stop ->
+                                            sleepAlarmViewModel.setTarget(stop.id, stop.name, stop.lat, stop.lng)
+                                            viewModel.selectTab(MainTab.SLEEP_ALARM)
+                                        }
+                                    },
                                 )
                             } else ExploreMapScreen(
                                 uiState = uiState,
@@ -140,7 +149,7 @@ class MainActivity : ComponentActivity() {
                                     viewModel.selectTab(MainTab.EXPLORE)
                                 },
                             )
-                            MainTab.SLEEP_ALARM -> SleepAlarmScreen()
+                            MainTab.SLEEP_ALARM -> SleepAlarmScreen(viewModel = sleepAlarmViewModel)
                             MainTab.SETTINGS -> SettingsScreen(
                                 uiState = uiState,
                                 onToggleTransportGroup = { viewModel.toggleTransportGroup(it) },

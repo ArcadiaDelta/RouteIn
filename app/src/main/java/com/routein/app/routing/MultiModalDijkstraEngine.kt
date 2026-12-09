@@ -44,13 +44,20 @@ class MultiModalDijkstraEngine(
         return unique.values.sortedBy { it.second }.map { it.first }
     }
 
-    private suspend fun findCandidates(point: Point, access: AccessProvider, toStop: Boolean): List<Candidate> =
-        candidateStops(point).map { stop -> Candidate(stop, access.estimate(point.lat, point.lon, stop, toStop)) }
+    /**
+     * Halte kandidat beserta aksesnya. Akses berkendara yang kecepatannya tidak diketahui
+     * diganti perkiraan jam sibuk ([Access.applyPeakHourEstimate]) memakai jam berangkat.
+     */
+    private suspend fun findCandidates(point: Point, access: AccessProvider, toStop: Boolean, hour: Int): List<Candidate> =
+        candidateStops(point).map { stop ->
+            val estimate = access.estimate(point.lat, point.lon, stop, toStop)
+            Candidate(stop, Access.applyPeakHourEstimate(estimate, hour))
+        }
 
     /** Cari rute untuk semua kategori. Kosong bila tidak ada halte dalam radius / tidak terjangkau. */
     suspend fun plan(origin: Point, destination: Point, hour: Int, access: AccessProvider): List<Itinerary> {
-        val originCandidates = findCandidates(origin, access, toStop = true)
-        val destinationCandidates = findCandidates(destination, access, toStop = false)
+        val originCandidates = findCandidates(origin, access, toStop = true, hour = hour)
+        val destinationCandidates = findCandidates(destination, access, toStop = false, hour = hour)
         if (originCandidates.isEmpty() || destinationCandidates.isEmpty()) return emptyList()
         return planWithCandidates(originCandidates, destinationCandidates, tripContext(hour))
     }

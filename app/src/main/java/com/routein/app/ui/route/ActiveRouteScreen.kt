@@ -86,6 +86,8 @@ fun ActiveRouteScreen(
     onSelectRoute: (String) -> Unit,
     onOpenSteps: () -> Unit,
     onFavorite: () -> Unit,
+    /** Pasang Sleep Alarm ke halte turun terakhir rute terpilih (id halte). */
+    onSleepAlarm: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -125,6 +127,7 @@ fun ActiveRouteScreen(
             routeInfo = routeInfo,
             onSelectRoute = onSelectRoute,
             onOpenSteps = onOpenSteps,
+            onSleepAlarm = onSleepAlarm,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
     }
@@ -203,6 +206,7 @@ private fun BottomRouteCard(
     routeInfo: (String) -> RouteInfo?,
     onSelectRoute: (String) -> Unit,
     onOpenSteps: () -> Unit,
+    onSleepAlarm: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val swipeThresholdPx = with(LocalDensity.current) { 35.dp.toPx() }
@@ -300,19 +304,36 @@ private fun BottomRouteCard(
                 }
 
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(AccentPrimary.copy(alpha = 0.15f))
-                        .clickable(onClick = onOpenSteps)
-                        .padding(vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Langkah & detail perjalanan", color = AccentPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                // Halte turun terakhir = tujuan Sleep Alarm.
+                val alightStop = itinerary.legs.lastOrNull { it.routeId != null }?.toStop
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AccentPrimary.copy(alpha = 0.15f))
+                            .clickable(onClick = onOpenSteps)
+                            .padding(vertical = 10.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = null, tint = AccentPrimary, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Langkah & detail", color = AccentPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                    if (alightStop != null) {
+                        Text(
+                            "🔔 Sleep Alarm",
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(AccentPrimary)
+                                .clickable { onSleepAlarm(alightStop) }
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            color = OnAccentPrimary,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                 }
             }
         }

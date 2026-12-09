@@ -103,6 +103,14 @@ class GoldenCasesTest {
         assertEquals(f.getInt("integrated_cap_idr"), c.integratedCapIdr)
         assertEquals(f.getDouble("integrated_window_min"), c.integratedWindowMin, 0.0)
 
+        val peak = r.getJSONObject("peak_hour_estimate")
+        assertEquals(
+            peak.getJSONArray("windows_min").arrays().map { it.getInt(0) until it.getInt(1) },
+            Access.PEAK_WINDOWS_MIN,
+        )
+        assertEquals(peak.getDouble("peak_speed_kmh"), Access.PEAK_ESTIMATED_SPEED_KMH, 0.0)
+        assertEquals(peak.getDouble("off_peak_speed_kmh"), Access.OFF_PEAK_ESTIMATED_SPEED_KMH, 0.0)
+
         val crowd = r.getJSONObject("crowd")
         val cc = CrowdConfig()
         assertEquals(crowd.getJSONArray("peak_hours").ints().toSet(), cc.peakHours)
@@ -135,9 +143,10 @@ class GoldenCasesTest {
             val origin = case.getJSONObject("origin").let { Point(it.getDouble("lat"), it.getDouble("lon")) }
             val destination = case.getJSONObject("destination").let { Point(it.getDouble("lat"), it.getDouble("lon")) }
 
-            val originCandidates = candidates(engine, g, origin, case.getJSONArray("origin_access"), id, failures)
+            val hour = case.getInt("hour")
+            val originCandidates = candidates(engine, origin, case.getJSONArray("origin_access"), hour, id, failures)
             val destinationCandidates =
-                candidates(engine, g, destination, case.getJSONArray("destination_access"), id, failures)
+                candidates(engine, destination, case.getJSONArray("destination_access"), hour, id, failures)
 
             val actual = engine.planWithCandidates(
                 originCandidates, destinationCandidates, engine.tripContext(case.getInt("hour")),
@@ -152,41 +161,48 @@ class GoldenCasesTest {
         println("Golden cases: ${cases.size} kasus cocok dengan mesin Python.")
     }
 
-    /** Kandidat dari mesin Kotlin, akses dari file (atau haversine bila tidak tercatat). */
+    /**
+     * Kandidat dari mesin Kotlin (3 halte terdekat + stasiun tambahan), urut jarak, harus sama
+     * persis dengan daftar `*_access` di file. Akses dihitung ulang oleh Kotlin (haversine +
+     * perkiraan jam sibuk) dan dibandingkan dengan angka Python; mesin lalu memakai angka file
+     * apa adanya (untuk kasus macet, kecepatannya berasal dari data lalu lintas tiruan).
+     */
     private fun candidates(
         engine: MultiModalDijkstraEngine,
-        g: TransitGraph,
         point: Point,
         recorded: JSONArray,
+        hour: Int,
         caseId: String,
         failures: MutableList<String>,
     ): List<Candidate> {
-        val byStop = recorded.objects().associateBy { it.getString("stop_id") }
+        val records = recorded.objects()
         val stops = engine.candidateStops(point)
 
-        // 3 halte terdekat versi Kotlin harus sama dengan yang tercatat.
-        val nearest = Geo.nearestStops(g.stops.values, point.lat, point.lon).map { it.first.id }
-        val recordedIds = recorded.objects().map { it.getString("stop_id") }
-        if (nearest != recordedIds) failures += "$caseId: halte terdekat $nearest, acuan $recordedIds"
+        val kotlinIds = stops.map { it.id }
+        val recordedIds = records.map { it.getString("stop_id") }
+        if (kotlinIds != recordedIds) failures += "$caseId: kandidat Kotlin $kotlinIds, acuan $recordedIds"
 
-        return stops.map { stop ->
-            val raw = byStop[stop.id]
-            val estimate = if (raw == null) {
-                Access.haversineEstimate(point.lat, point.lon, stop)
-            } else {
-                val own = Access.haversineEstimate(point.lat, point.lon, stop)
-                if (abs(own.distanceKm - raw.getDouble("distance_km")) > 1e-3 || own.mode != raw.getString("mode")) {
-                    failures += "$caseId: akses ${stop.id} Kotlin ${own.mode}/${own.distanceKm}, acuan $raw"
-                }
+        val byStop = records.associateBy { it.getString("stop_id") }
+        return stops.mapNotNull { stop ->
+            val raw = byStop[stop.id] ?: return@mapNotNull null
+            val own = Access.applyPeakHourEstimate(Access.haversineEstimate(point.lat, point.lon, stop), hour)
+            if (own.mode != raw.getString("mode") || abs(own.distanceKm - raw.getDouble("distance_km")) > 1e-3) {
+                failures += "$caseId: akses ${stop.id} Kotlin ${own.mode}/${own.distanceKm}, acuan $raw"
+            }
+            // Kecepatan dari data lalu lintas (kasus macet) tidak dihitung ulang di sini.
+            if (!raw.getBoolean("severe_jam") && abs(own.minutes - raw.getDouble("minutes")) > tolerance) {
+                failures += "$caseId: menit akses ${stop.id} Kotlin ${own.minutes}, acuan ${raw.getDouble("minutes")}"
+            }
+            Candidate(
+                stop,
                 AccessEstimate(
                     stopId = stop.id,
                     mode = raw.getString("mode"),
                     distanceKm = raw.getDouble("distance_km"),
                     minutes = raw.getDouble("minutes"),
                     severeJam = raw.getBoolean("severe_jam"),
-                )
-            }
-            Candidate(stop, estimate)
+                ),
+            )
         }
     }
 

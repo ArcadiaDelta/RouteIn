@@ -19,6 +19,8 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
+    <!-- Sleep Alarm: layar "Bangun!" di atas layar kunci -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- NFC -->
     <uses-permission android:name="android.permission.NFC" />
@@ -45,6 +47,20 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Sleep Alarm (Blueprint §8.3A): layar bangun + layanan GPS latar -->
+        <activity
+            android:name=".alarm.WakeAlarmActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true" />
+
+        <service
+            android:name=".alarm.SleepAlarmService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
     </application>
 
