@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <!-- Logo RouteIn, sama dengan app/src/main/res/drawable/ic_routein_logo.xml -->
+  <defs>
+    <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="10" y1="4" x2="54" y2="62">
+      <stop offset="0" stop-color="#FF9A4D"/>
+      <stop offset="0.55" stop-color="#F26B1D"/>
+      <stop offset="1" stop-color="#D94A08"/>
+    </linearGradient>
+    <linearGradient id="gloss" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="30">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path d="M16,0h32a16,16 0,0 1,16 16v32a16,16 0,0 1,-16 16h-32a16,16 0,0 1,-16 -16v-32a16,16 0,0 1,16 -16z" fill="url(#bg)"/>
+  <path d="M16,0h32a16,16 0,0 1,16 16v6C44,30 22,18 0,26V16A16,16 0,0 1,16 0Z" fill="url(#gloss)"/>
+  <path d="M14,48h12a4,4 0,0 0,2.83 -1.17L38,37.66" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M10.4,48a3.6,3.6 0,1 0,7.2 0a3.6,3.6 0,1 0,-7.2 0z" fill="#E65A10" stroke="#FFFFFF" stroke-width="3"/>
+  <path d="M39,38s-10,-8.2 -10,-16.6a10,10 0,0 1,20 0C49,29.8 39,38 39,38Z" fill="#FFFFFF"/>
+  <path d="M35.4,21.4a3.6,3.6 0,1 0,7.2 0a3.6,3.6 0,1 0,-7.2 0z" fill="#E65A10"/>
+  <path d="M52.2,15.2a11,11 0,0 1,0 12.4" fill="none" stroke="#FFE2B8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M56.8,11a17,17 0,0 1,0 20.8" fill="none" stroke="#FFD08A" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.85"/>
+</svg>

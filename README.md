@@ -1,6 +1,10 @@
-# RouteIn
+<p align="center">
+  <img src="docs/images/routein-logo.svg" alt="Logo RouteIn" width="120" height="120">
+</p>
 
-**Rute angkutan umum Jabodetabek yang dihitung langsung di HP.**
+<h1 align="center">RouteIn</h1>
+
+<p align="center"><b>Rute angkutan umum Jabodetabek yang dihitung langsung di HP.</b></p>
 
 RouteIn adalah aplikasi Android untuk mencari rute gabungan jalan kaki, bus (Transjakarta, Mikrotrans, Transjabodetabek), dan kereta (KRL, MRT, LRT). Hasilnya selalu empat pilihan: tercepat, termurah, paling sedikit transit, dan paling lengang. Selain itu ada **Sleep Alarm** yang membangunkanmu sebelum halte tujuan.
 
