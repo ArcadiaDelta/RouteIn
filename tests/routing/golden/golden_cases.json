@@ -129,6 +129,15 @@
    "note": "Hanya untuk akses berkendara yang kecepatannya tidak diketahui. Angka di origin_access/destination_access sudah memakainya."
   },
   "walk_rule": "Edge tanpa kendaraan (transfer jalan kaki antarhalte, dan edge ke titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan (route_id state tidak kosong). Edge dari titik awal selalu boleh.",
+  "rain": {
+   "min_walk_km": 0.15,
+   "walk_penalty_factor": 3.5,
+   "note": "Penalti = faktor × travel_min untuk edge jalan kaki (transfer maupun akses) yang distance_km > min_walk_km dan tidak beratap. Transfer beratap = kedua halte punya covered_hub yang sama. Ditambahkan ke biaya semua kategori (termurah: × nilai waktu); durasi itinerary tidak berubah."
+  },
+  "night": {
+   "full_day_window_min": 1439,
+   "note": "Mode malam: edge kendaraan hanya boleh bila jam berangkat (hour:minute) ada di operating_hours rutenya (batas inklusif; selesai < mulai = melewati tengah malam; kosong = selalu)."
+  },
   "minutes_tolerance": 0.01
  },
  "graph": {
@@ -293,7 +302,8 @@
     "lon": 106.8233,
     "modes": [
      "krl"
-    ]
+    ],
+    "covered_hub": "Dukuh Atas"
    },
    {
     "id": "KAT",
@@ -374,7 +384,8 @@
     "lon": 106.8226,
     "modes": [
      "brt"
-    ]
+    ],
+    "covered_hub": "Dukuh Atas"
    },
    {
     "id": "TJ-TSR",
@@ -448,7 +459,8 @@
     "to_stop": "CTA",
     "distance_km": 17.99,
     "travel_min": 26.98,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -457,7 +469,8 @@
     "to_stop": "DP",
     "distance_km": 5.651,
     "travel_min": 8.48,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -466,7 +479,8 @@
     "to_stop": "DPB",
     "distance_km": 1.759,
     "travel_min": 2.64,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -475,7 +489,8 @@
     "to_stop": "UI",
     "distance_km": 3.916,
     "travel_min": 5.87,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -484,7 +499,8 @@
     "to_stop": "PSM",
     "distance_km": 9.484,
     "travel_min": 14.23,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -493,7 +509,8 @@
     "to_stop": "TEB",
     "distance_km": 7.29,
     "travel_min": 10.93,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -502,7 +519,8 @@
     "to_stop": "MRI",
     "distance_km": 2.235,
     "travel_min": 3.35,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -511,7 +529,8 @@
     "to_stop": "CKI",
     "distance_km": 1.753,
     "travel_min": 2.63,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -520,7 +539,8 @@
     "to_stop": "GDD",
     "distance_km": 1.89,
     "travel_min": 2.83,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -529,7 +549,8 @@
     "to_stop": "JUA",
     "distance_km": 2.361,
     "travel_min": 3.54,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:0",
@@ -538,7 +559,8 @@
     "to_stop": "JAKK",
     "distance_km": 4.051,
     "travel_min": 6.08,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -547,7 +569,8 @@
     "to_stop": "JUA",
     "distance_km": 4.051,
     "travel_min": 6.08,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -556,7 +579,8 @@
     "to_stop": "GDD",
     "distance_km": 2.361,
     "travel_min": 3.54,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -565,7 +589,8 @@
     "to_stop": "CKI",
     "distance_km": 1.89,
     "travel_min": 2.83,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -574,7 +599,8 @@
     "to_stop": "MRI",
     "distance_km": 1.753,
     "travel_min": 2.63,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -583,7 +609,8 @@
     "to_stop": "TEB",
     "distance_km": 2.235,
     "travel_min": 3.35,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -592,7 +619,8 @@
     "to_stop": "PSM",
     "distance_km": 7.29,
     "travel_min": 10.93,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -601,7 +629,8 @@
     "to_stop": "UI",
     "distance_km": 9.484,
     "travel_min": 14.23,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -610,7 +639,8 @@
     "to_stop": "DPB",
     "distance_km": 3.916,
     "travel_min": 5.87,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -619,7 +649,8 @@
     "to_stop": "DP",
     "distance_km": 1.759,
     "travel_min": 2.64,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -628,7 +659,8 @@
     "to_stop": "CTA",
     "distance_km": 5.651,
     "travel_min": 8.48,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-BOGOR:1",
@@ -637,7 +669,8 @@
     "to_stop": "BOO",
     "distance_km": 17.99,
     "travel_min": 26.98,
-    "headway_min": 10.0
+    "headway_min": 10.0,
+    "operating_hours": "05:00-22:00"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -646,7 +679,8 @@
     "to_stop": "KRI",
     "distance_km": 2.822,
     "travel_min": 4.23,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -655,7 +689,8 @@
     "to_stop": "CUK",
     "distance_km": 3.397,
     "travel_min": 5.09,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -664,7 +699,8 @@
     "to_stop": "KLD",
     "distance_km": 6.407,
     "travel_min": 9.61,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -673,7 +709,8 @@
     "to_stop": "JNG",
     "distance_km": 3.567,
     "travel_min": 5.35,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -682,7 +719,8 @@
     "to_stop": "MRI",
     "distance_km": 2.522,
     "travel_min": 3.78,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -691,7 +729,8 @@
     "to_stop": "SUD",
     "distance_km": 3.401,
     "travel_min": 5.1,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -700,7 +739,8 @@
     "to_stop": "KAT",
     "distance_km": 0.906,
     "travel_min": 1.36,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:0",
@@ -709,7 +749,8 @@
     "to_stop": "THB",
     "distance_km": 1.952,
     "travel_min": 2.93,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -718,7 +759,8 @@
     "to_stop": "KAT",
     "distance_km": 1.952,
     "travel_min": 2.93,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -727,7 +769,8 @@
     "to_stop": "SUD",
     "distance_km": 0.906,
     "travel_min": 1.36,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -736,7 +779,8 @@
     "to_stop": "MRI",
     "distance_km": 3.401,
     "travel_min": 5.1,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -745,7 +789,8 @@
     "to_stop": "JNG",
     "distance_km": 2.522,
     "travel_min": 3.78,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -754,7 +799,8 @@
     "to_stop": "KLD",
     "distance_km": 3.567,
     "travel_min": 5.35,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -763,7 +809,8 @@
     "to_stop": "CUK",
     "distance_km": 6.407,
     "travel_min": 9.61,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -772,7 +819,8 @@
     "to_stop": "KRI",
     "distance_km": 3.397,
     "travel_min": 5.09,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "KRL-CIKARANG:1",
@@ -781,7 +829,8 @@
     "to_stop": "BKS",
     "distance_km": 2.822,
     "travel_min": 4.23,
-    "headway_min": 15.0
+    "headway_min": 15.0,
+    "operating_hours": "05:00-21:30"
    },
    {
     "route_id": "TJ-1:0",
@@ -790,7 +839,8 @@
     "to_stop": "TJ-MAG",
     "distance_km": 1.052,
     "travel_min": 3.15,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -799,7 +849,8 @@
     "to_stop": "TJ-BSN",
     "distance_km": 1.194,
     "travel_min": 3.58,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -808,7 +859,8 @@
     "to_stop": "TJ-GBK",
     "distance_km": 0.71,
     "travel_min": 2.13,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -817,7 +869,8 @@
     "to_stop": "TJ-PMJ",
     "distance_km": 0.741,
     "travel_min": 2.22,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -826,7 +879,8 @@
     "to_stop": "TJ-BNH",
     "distance_km": 1.229,
     "travel_min": 3.69,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -835,7 +889,8 @@
     "to_stop": "TJ-DKA",
     "distance_km": 1.527,
     "travel_min": 4.58,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -844,7 +899,8 @@
     "to_stop": "TJ-TSR",
     "distance_km": 1.03,
     "travel_min": 3.09,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -853,7 +909,8 @@
     "to_stop": "TJ-BHI",
     "distance_km": 0.642,
     "travel_min": 1.93,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -862,7 +919,8 @@
     "to_stop": "TJ-SRN",
     "distance_km": 0.632,
     "travel_min": 1.9,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -871,7 +929,8 @@
     "to_stop": "TJ-BI",
     "distance_km": 0.676,
     "travel_min": 2.03,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -880,7 +939,8 @@
     "to_stop": "TJ-MNS",
     "distance_km": 0.814,
     "travel_min": 2.44,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -889,7 +949,8 @@
     "to_stop": "TJ-HRM",
     "distance_km": 1.508,
     "travel_min": 4.52,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:0",
@@ -898,7 +959,8 @@
     "to_stop": "TJ-KOT",
     "distance_km": 3.847,
     "travel_min": 11.54,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -907,7 +969,8 @@
     "to_stop": "TJ-HRM",
     "distance_km": 3.847,
     "travel_min": 11.54,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -916,7 +979,8 @@
     "to_stop": "TJ-MNS",
     "distance_km": 1.508,
     "travel_min": 4.52,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -925,7 +989,8 @@
     "to_stop": "TJ-BI",
     "distance_km": 0.814,
     "travel_min": 2.44,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -934,7 +999,8 @@
     "to_stop": "TJ-SRN",
     "distance_km": 0.676,
     "travel_min": 2.03,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -943,7 +1009,8 @@
     "to_stop": "TJ-BHI",
     "distance_km": 0.632,
     "travel_min": 1.9,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -952,7 +1019,8 @@
     "to_stop": "TJ-TSR",
     "distance_km": 0.642,
     "travel_min": 1.93,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -961,7 +1029,8 @@
     "to_stop": "TJ-DKA",
     "distance_km": 1.03,
     "travel_min": 3.09,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -970,7 +1039,8 @@
     "to_stop": "TJ-BNH",
     "distance_km": 1.527,
     "travel_min": 4.58,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -979,7 +1049,8 @@
     "to_stop": "TJ-PMJ",
     "distance_km": 1.229,
     "travel_min": 3.69,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -988,7 +1059,8 @@
     "to_stop": "TJ-GBK",
     "distance_km": 0.741,
     "travel_min": 2.22,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -997,7 +1069,8 @@
     "to_stop": "TJ-BSN",
     "distance_km": 0.71,
     "travel_min": 2.13,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -1006,7 +1079,8 @@
     "to_stop": "TJ-MAG",
     "distance_km": 1.194,
     "travel_min": 3.58,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    },
    {
     "route_id": "TJ-1:1",
@@ -1015,7 +1089,8 @@
     "to_stop": "TJ-BLM",
     "distance_km": 1.052,
     "travel_min": 3.15,
-    "headway_min": 5.0
+    "headway_min": 5.0,
+    "operating_hours": "00:00-23:59"
    }
   ],
   "derived_walk_transfers": [
@@ -1036,6 +1111,9 @@
    "id": "depok-monas-06",
    "description": "Depok → Monas, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.392,
     "lon": 106.823
@@ -1132,6 +1210,9 @@
    "id": "depok-monas-10",
    "description": "Depok → Monas, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.392,
     "lon": 106.823
@@ -1228,6 +1309,9 @@
    "id": "depok-monas-17",
    "description": "Depok → Monas, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.392,
     "lon": 106.823
@@ -1324,6 +1408,9 @@
    "id": "bekasi-blok-m-06",
    "description": "Bekasi → Blok M, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.238,
     "lon": 107.001
@@ -1420,6 +1507,9 @@
    "id": "bekasi-blok-m-10",
    "description": "Bekasi → Blok M, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.238,
     "lon": 107.001
@@ -1516,6 +1606,9 @@
    "id": "bekasi-blok-m-17",
    "description": "Bekasi → Blok M, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.238,
     "lon": 107.001
@@ -1657,6 +1750,9 @@
    "id": "bogor-sudirman-06",
    "description": "Bogor → Sudirman, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.598,
     "lon": 106.799
@@ -1753,6 +1849,9 @@
    "id": "bogor-sudirman-10",
    "description": "Bogor → Sudirman, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.598,
     "lon": 106.799
@@ -1849,6 +1948,9 @@
    "id": "bogor-sudirman-17",
    "description": "Bogor → Sudirman, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.598,
     "lon": 106.799
@@ -1945,6 +2047,9 @@
    "id": "ui-bundaran-hi-06",
    "description": "UI → Bundaran HI, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.3628,
     "lon": 106.8269
@@ -2041,6 +2146,9 @@
    "id": "ui-bundaran-hi-10",
    "description": "UI → Bundaran HI, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.3628,
     "lon": 106.8269
@@ -2137,6 +2245,9 @@
    "id": "ui-bundaran-hi-17",
    "description": "UI → Bundaran HI, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.3628,
     "lon": 106.8269
@@ -2233,6 +2344,9 @@
    "id": "tebet-kota-tua-06",
    "description": "Tebet → Kota Tua, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.228,
     "lon": 106.856
@@ -2322,6 +2436,9 @@
    "id": "tebet-kota-tua-10",
    "description": "Tebet → Kota Tua, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.228,
     "lon": 106.856
@@ -2411,6 +2528,9 @@
    "id": "tebet-kota-tua-17",
    "description": "Tebet → Kota Tua, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.228,
     "lon": 106.856
@@ -2500,6 +2620,9 @@
    "id": "jatinegara-gbk-06",
    "description": "Jatinegara → GBK, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.215,
     "lon": 106.871
@@ -2634,6 +2757,9 @@
    "id": "jatinegara-gbk-10",
    "description": "Jatinegara → GBK, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.215,
     "lon": 106.871
@@ -2737,6 +2863,9 @@
    "id": "jatinegara-gbk-17",
    "description": "Jatinegara → GBK, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.215,
     "lon": 106.871
@@ -2840,6 +2969,9 @@
    "id": "pasar-minggu-tanah-abang-06",
    "description": "Pasar Minggu → Tanah Abang, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.285,
     "lon": 106.844
@@ -2974,6 +3106,9 @@
    "id": "pasar-minggu-tanah-abang-10",
    "description": "Pasar Minggu → Tanah Abang, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.285,
     "lon": 106.844
@@ -3070,6 +3205,9 @@
    "id": "pasar-minggu-tanah-abang-17",
    "description": "Pasar Minggu → Tanah Abang, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.285,
     "lon": 106.844
@@ -3166,6 +3304,9 @@
    "id": "klender-harmoni-06",
    "description": "Klender → Harmoni, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.2135,
     "lon": 106.9
@@ -3255,6 +3396,9 @@
    "id": "klender-harmoni-10",
    "description": "Klender → Harmoni, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.2135,
     "lon": 106.9
@@ -3344,6 +3488,9 @@
    "id": "klender-harmoni-17",
    "description": "Klender → Harmoni, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.2135,
     "lon": 106.9
@@ -3471,6 +3618,9 @@
    "id": "cikini-blok-m-06",
    "description": "Cikini → Blok M, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.199,
     "lon": 106.842
@@ -3581,6 +3731,9 @@
    "id": "cikini-blok-m-10",
    "description": "Cikini → Blok M, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.199,
     "lon": 106.842
@@ -3691,6 +3844,9 @@
    "id": "cikini-blok-m-17",
    "description": "Cikini → Blok M, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.199,
     "lon": 106.842
@@ -3898,6 +4054,9 @@
    "id": "citayam-jakarta-kota-06",
    "description": "Citayam → Jakarta Kota, berangkat pukul 06.00",
    "hour": 6,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.448,
     "lon": 106.803
@@ -3973,6 +4132,9 @@
    "id": "citayam-jakarta-kota-10",
    "description": "Citayam → Jakarta Kota, berangkat pukul 10.00",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.448,
     "lon": 106.803
@@ -4048,6 +4210,9 @@
    "id": "citayam-jakarta-kota-17",
    "description": "Citayam → Jakarta Kota, berangkat pukul 17.00",
    "hour": 17,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.448,
     "lon": 106.803
@@ -4120,9 +4285,2714 @@
    ]
   },
   {
+   "id": "depok-monas-hujan-17",
+   "description": "Depok → Monas, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.392,
+    "lon": 106.823
+   },
+   "destination": {
+    "lat": -6.1754,
+    "lon": 106.8272
+   },
+   "origin_access": [
+    {
+     "stop_id": "DPB",
+     "mode": "walk",
+     "distance_km": 0.2197,
+     "minutes": 2.9288,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "DP",
+     "mode": "drive",
+     "distance_km": 2.0366,
+     "minutes": 10.183,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "walk",
+     "distance_km": 0.652,
+     "minutes": 8.6937,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "walk",
+     "distance_km": 1.233,
+     "minutes": 16.4399,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.3441,
+     "minutes": 6.7203,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 8.491,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers"
+     ],
+     "total_min": 66.154,
+     "total_fare_idr": 4000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "DP",
+       "duration_min": 10.183
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "DP",
+       "to": "GDD",
+       "duration_min": 47.48
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "GDD",
+       "to": "__destination__",
+       "duration_min": 8.491
+      }
+     ]
+    },
+    {
+     "badges": [
+      "least_crowded"
+     ],
+     "total_min": 56.2598,
+     "total_fare_idr": 4000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "DPB",
+       "duration_min": 2.9288
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "DPB",
+       "to": "GDD",
+       "duration_min": 44.84
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "GDD",
+       "to": "__destination__",
+       "duration_min": 8.491
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "depok-monas-malam-2145",
+   "description": "Depok → Monas, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.392,
+    "lon": 106.823
+   },
+   "destination": {
+    "lat": -6.1754,
+    "lon": 106.8272
+   },
+   "origin_access": [
+    {
+     "stop_id": "DPB",
+     "mode": "walk",
+     "distance_km": 0.2197,
+     "minutes": 2.9288,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "DP",
+     "mode": "drive",
+     "distance_km": 2.0366,
+     "minutes": 4.8878,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "walk",
+     "distance_km": 0.652,
+     "minutes": 8.6937,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "walk",
+     "distance_km": 1.233,
+     "minutes": 16.4399,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.3441,
+     "minutes": 3.2258,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 4.0757,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 51.8445,
+     "total_fare_idr": 4000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "DPB",
+       "duration_min": 2.9288
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "DPB",
+       "to": "GDD",
+       "duration_min": 44.84
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "GDD",
+       "to": "__destination__",
+       "duration_min": 4.0757
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "depok-monas-malam-2245",
+   "description": "Depok → Monas, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.392,
+    "lon": 106.823
+   },
+   "destination": {
+    "lat": -6.1754,
+    "lon": 106.8272
+   },
+   "origin_access": [
+    {
+     "stop_id": "DPB",
+     "mode": "walk",
+     "distance_km": 0.2197,
+     "minutes": 2.9288,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "DP",
+     "mode": "drive",
+     "distance_km": 2.0366,
+     "minutes": 4.8878,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "walk",
+     "distance_km": 0.652,
+     "minutes": 8.6937,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "walk",
+     "distance_km": 1.233,
+     "minutes": 16.4399,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.3441,
+     "minutes": 3.2258,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.6982,
+     "minutes": 4.0757,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "bekasi-blok-m-hujan-17",
+   "description": "Bekasi → Blok M, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.238,
+    "lon": 107.001
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "BKS",
+     "mode": "walk",
+     "distance_km": 0.3582,
+     "minutes": 4.7758,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 12.2251,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 76.6283,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "BKS",
+       "duration_min": 4.7758
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "BKS",
+       "to": "SUD",
+       "duration_min": 40.66
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BSN",
+       "duration_min": 15.12
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "TJ-BSN",
+       "to": "__destination__",
+       "duration_min": 12.2251
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bekasi-blok-m-malam-2145",
+   "description": "Bekasi → Blok M, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.238,
+    "lon": 107.001
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "BKS",
+     "mode": "walk",
+     "distance_km": 0.3582,
+     "minutes": 4.7758,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 5.8681,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "bekasi-blok-m-malam-2245",
+   "description": "Bekasi → Blok M, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.238,
+    "lon": 107.001
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "BKS",
+     "mode": "walk",
+     "distance_km": 0.3582,
+     "minutes": 4.7758,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 5.8681,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "bogor-sudirman-hujan-17",
+   "description": "Bogor → Sudirman, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.598,
+    "lon": 106.799
+   },
+   "destination": {
+    "lat": -6.208,
+    "lon": 106.822
+   },
+   "origin_access": [
+    {
+     "stop_id": "BOO",
+     "mode": "walk",
+     "distance_km": 1.2678,
+     "minutes": 16.9038,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-DKA",
+     "mode": "walk",
+     "distance_km": 0.4705,
+     "minutes": 6.2738,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 0.8449,
+     "minutes": 11.2649,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BNH",
+     "mode": "walk",
+     "distance_km": 1.2031,
+     "minutes": 16.0417,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 6.7578,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 115.1015,
+     "total_fare_idr": 6000,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "BOO",
+       "duration_min": 16.9038
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "BOO",
+       "to": "MRI",
+       "duration_min": 77.48
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "KAT",
+       "duration_min": 13.96
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "KAT",
+       "to": "__destination__",
+       "duration_min": 6.7578
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bogor-sudirman-malam-2145",
+   "description": "Bogor → Sudirman, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.598,
+    "lon": 106.799
+   },
+   "destination": {
+    "lat": -6.208,
+    "lon": 106.822
+   },
+   "origin_access": [
+    {
+     "stop_id": "BOO",
+     "mode": "walk",
+     "distance_km": 1.2678,
+     "minutes": 16.9038,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-DKA",
+     "mode": "walk",
+     "distance_km": 0.4705,
+     "minutes": 6.2738,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 0.8449,
+     "minutes": 11.2649,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BNH",
+     "mode": "walk",
+     "distance_km": 1.2031,
+     "minutes": 16.0417,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 3.2437,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 147.6097,
+     "total_fare_idr": 10500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "BOO",
+       "duration_min": 16.9038
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "BOO",
+       "to": "JAKK",
+       "duration_min": 92.56
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "TJ-KOT",
+       "duration_min": 1.9221
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-KOT",
+       "to": "TJ-DKA",
+       "duration_min": 29.95
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-DKA",
+       "to": "__destination__",
+       "duration_min": 6.2738
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bogor-sudirman-malam-2245",
+   "description": "Bogor → Sudirman, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.598,
+    "lon": 106.799
+   },
+   "destination": {
+    "lat": -6.208,
+    "lon": 106.822
+   },
+   "origin_access": [
+    {
+     "stop_id": "BOO",
+     "mode": "walk",
+     "distance_km": 1.2678,
+     "minutes": 16.9038,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-DKA",
+     "mode": "walk",
+     "distance_km": 0.4705,
+     "minutes": 6.2738,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 0.8449,
+     "minutes": 11.2649,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BNH",
+     "mode": "walk",
+     "distance_km": 1.2031,
+     "minutes": 16.0417,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3516,
+     "minutes": 3.2437,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "ui-bundaran-hi-hujan-17",
+   "description": "UI → Bundaran HI, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.3628,
+    "lon": 106.8269
+   },
+   "destination": {
+    "lat": -6.195,
+    "lon": 106.8231
+   },
+   "origin_access": [
+    {
+     "stop_id": "UI",
+     "mode": "walk",
+     "distance_km": 0.761,
+     "minutes": 10.1467,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-TSR",
+     "mode": "walk",
+     "distance_km": 0.3036,
+     "minutes": 4.0475,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BHI",
+     "mode": "walk",
+     "distance_km": 0.3927,
+     "minutes": 5.2356,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 1.0556,
+     "minutes": 14.0751,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 6.603,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 64.2198,
+     "total_fare_idr": 3000,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "UI",
+       "duration_min": 10.1467
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "UI",
+       "to": "MRI",
+       "duration_min": 33.51
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "KAT",
+       "duration_min": 13.96
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "KAT",
+       "to": "__destination__",
+       "duration_min": 6.603
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ui-bundaran-hi-malam-2145",
+   "description": "UI → Bundaran HI, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.3628,
+    "lon": 106.8269
+   },
+   "destination": {
+    "lat": -6.195,
+    "lon": 106.8231
+   },
+   "origin_access": [
+    {
+     "stop_id": "UI",
+     "mode": "walk",
+     "distance_km": 0.761,
+     "minutes": 10.1467,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-TSR",
+     "mode": "walk",
+     "distance_km": 0.3036,
+     "minutes": 4.0475,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BHI",
+     "mode": "walk",
+     "distance_km": 0.3927,
+     "minutes": 5.2356,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 1.0556,
+     "minutes": 14.0751,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 3.1695,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 90.8244,
+     "total_fare_idr": 7500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "UI",
+       "duration_min": 10.1467
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "UI",
+       "to": "JAKK",
+       "duration_min": 48.59
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "TJ-KOT",
+       "duration_min": 1.9221
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-KOT",
+       "to": "TJ-BHI",
+       "duration_min": 24.93
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-BHI",
+       "to": "__destination__",
+       "duration_min": 5.2356
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ui-bundaran-hi-malam-2245",
+   "description": "UI → Bundaran HI, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.3628,
+    "lon": 106.8269
+   },
+   "destination": {
+    "lat": -6.195,
+    "lon": 106.8231
+   },
+   "origin_access": [
+    {
+     "stop_id": "UI",
+     "mode": "walk",
+     "distance_km": 0.761,
+     "minutes": 10.1467,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-TSR",
+     "mode": "walk",
+     "distance_km": 0.3036,
+     "minutes": 4.0475,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BHI",
+     "mode": "walk",
+     "distance_km": 0.3927,
+     "minutes": 5.2356,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "SUD",
+     "mode": "walk",
+     "distance_km": 1.0556,
+     "minutes": 14.0751,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 1.3206,
+     "minutes": 3.1695,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "tebet-kota-tua-hujan-17",
+   "description": "Tebet → Kota Tua, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.228,
+    "lon": 106.856
+   },
+   "destination": {
+    "lat": -6.1352,
+    "lon": 106.8133
+   },
+   "origin_access": [
+    {
+     "stop_id": "TEB",
+     "mode": "walk",
+     "distance_km": 0.4119,
+     "minutes": 5.4914,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 2.746,
+     "minutes": 13.7298,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JNG",
+     "mode": "drive",
+     "distance_km": 2.7846,
+     "minutes": 13.9231,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.3325,
+     "minutes": 4.433,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.394,
+     "minutes": 5.2539,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 39.0637,
+     "total_fare_idr": 3000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 13.7298
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "MRI",
+       "to": "JAKK",
+       "duration_min": 20.08
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "__destination__",
+       "duration_min": 5.2539
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tebet-kota-tua-malam-2145",
+   "description": "Tebet → Kota Tua, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.228,
+    "lon": 106.856
+   },
+   "destination": {
+    "lat": -6.1352,
+    "lon": 106.8133
+   },
+   "origin_access": [
+    {
+     "stop_id": "TEB",
+     "mode": "walk",
+     "distance_km": 0.4119,
+     "minutes": 5.4914,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 2.746,
+     "minutes": 6.5903,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JNG",
+     "mode": "drive",
+     "distance_km": 2.7846,
+     "minutes": 6.6831,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.3325,
+     "minutes": 4.433,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.394,
+     "minutes": 5.2539,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 31.9242,
+     "total_fare_idr": 3000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 6.5903
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "MRI",
+       "to": "JAKK",
+       "duration_min": 20.08
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "__destination__",
+       "duration_min": 5.2539
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tebet-kota-tua-malam-2245",
+   "description": "Tebet → Kota Tua, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.228,
+    "lon": 106.856
+   },
+   "destination": {
+    "lat": -6.1352,
+    "lon": 106.8133
+   },
+   "origin_access": [
+    {
+     "stop_id": "TEB",
+     "mode": "walk",
+     "distance_km": 0.4119,
+     "minutes": 5.4914,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 2.746,
+     "minutes": 6.5903,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JNG",
+     "mode": "drive",
+     "distance_km": 2.7846,
+     "minutes": 6.6831,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.3325,
+     "minutes": 4.433,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.394,
+     "minutes": 5.2539,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "jatinegara-gbk-hujan-17",
+   "description": "Jatinegara → GBK, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.215,
+    "lon": 106.871
+   },
+   "destination": {
+    "lat": -6.2186,
+    "lon": 106.8022
+   },
+   "origin_access": [
+    {
+     "stop_id": "JNG",
+     "mode": "walk",
+     "distance_km": 0.1006,
+     "minutes": 1.3412,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TEB",
+     "mode": "drive",
+     "distance_km": 2.4493,
+     "minutes": 12.2463,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 3.0786,
+     "minutes": 15.3931,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-GBK",
+     "mode": "walk",
+     "distance_km": 0.9445,
+     "minutes": 12.5929,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-PMJ",
+     "mode": "walk",
+     "distance_km": 1.256,
+     "minutes": 16.7462,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "walk",
+     "distance_km": 1.2597,
+     "minutes": 16.7955,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 16.243,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 35.3242,
+     "total_fare_idr": 3000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "JNG",
+       "duration_min": 1.3412
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "JNG",
+       "to": "KAT",
+       "duration_min": 17.74
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "KAT",
+       "to": "__destination__",
+       "duration_min": 16.243
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jatinegara-gbk-malam-2145",
+   "description": "Jatinegara → GBK, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.215,
+    "lon": 106.871
+   },
+   "destination": {
+    "lat": -6.2186,
+    "lon": 106.8022
+   },
+   "origin_access": [
+    {
+     "stop_id": "JNG",
+     "mode": "walk",
+     "distance_km": 0.1006,
+     "minutes": 1.3412,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TEB",
+     "mode": "drive",
+     "distance_km": 2.4493,
+     "minutes": 5.8782,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 3.0786,
+     "minutes": 7.3887,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-GBK",
+     "mode": "walk",
+     "distance_km": 0.9445,
+     "minutes": 12.5929,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-PMJ",
+     "mode": "walk",
+     "distance_km": 1.256,
+     "minutes": 16.7462,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "walk",
+     "distance_km": 1.2597,
+     "minutes": 16.7955,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 7.7966,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 82.4237,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 7.3887
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "MRI",
+       "to": "JAKK",
+       "duration_min": 20.08
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "TJ-KOT",
+       "duration_min": 1.9221
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-KOT",
+       "to": "TJ-GBK",
+       "duration_min": 40.44
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-GBK",
+       "to": "__destination__",
+       "duration_min": 12.5929
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "jatinegara-gbk-malam-2245",
+   "description": "Jatinegara → GBK, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.215,
+    "lon": 106.871
+   },
+   "destination": {
+    "lat": -6.2186,
+    "lon": 106.8022
+   },
+   "origin_access": [
+    {
+     "stop_id": "JNG",
+     "mode": "walk",
+     "distance_km": 0.1006,
+     "minutes": 1.3412,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TEB",
+     "mode": "drive",
+     "distance_km": 2.4493,
+     "minutes": 5.8782,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 3.0786,
+     "minutes": 7.3887,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-GBK",
+     "mode": "walk",
+     "distance_km": 0.9445,
+     "minutes": 12.5929,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-PMJ",
+     "mode": "walk",
+     "distance_km": 1.256,
+     "minutes": 16.7462,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "walk",
+     "distance_km": 1.2597,
+     "minutes": 16.7955,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 3.2486,
+     "minutes": 7.7966,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "pasar-minggu-tanah-abang-hujan-17",
+   "description": "Pasar Minggu → Tanah Abang, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.285,
+    "lon": 106.844
+   },
+   "destination": {
+    "lat": -6.186,
+    "lon": 106.812
+   },
+   "origin_access": [
+    {
+     "stop_id": "PSM",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6546,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "THB",
+     "mode": "walk",
+     "distance_km": 0.1778,
+     "minutes": 2.371,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "drive",
+     "distance_km": 1.6007,
+     "minutes": 8.0034,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-SRN",
+     "mode": "drive",
+     "distance_km": 1.6546,
+     "minutes": 8.2728,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 11.0764,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 45.971,
+     "total_fare_idr": 3000,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "PSM",
+       "duration_min": 1.6546
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "PSM",
+       "to": "MRI",
+       "duration_min": 19.28
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "KAT",
+       "duration_min": 13.96
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "KAT",
+       "to": "__destination__",
+       "duration_min": 11.0764
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pasar-minggu-tanah-abang-malam-2145",
+   "description": "Pasar Minggu → Tanah Abang, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.285,
+    "lon": 106.844
+   },
+   "destination": {
+    "lat": -6.186,
+    "lon": 106.812
+   },
+   "origin_access": [
+    {
+     "stop_id": "PSM",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6546,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "THB",
+     "mode": "walk",
+     "distance_km": 0.1778,
+     "minutes": 2.371,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "drive",
+     "distance_km": 1.6007,
+     "minutes": 3.8416,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-SRN",
+     "mode": "drive",
+     "distance_km": 1.6546,
+     "minutes": 3.9709,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 5.3167,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 62.7783,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "PSM",
+       "duration_min": 1.6546
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "PSM",
+       "to": "JAKK",
+       "duration_min": 34.36
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "TJ-KOT",
+       "duration_min": 1.9221
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-KOT",
+       "to": "TJ-BI",
+       "duration_min": 21.0
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "TJ-BI",
+       "to": "__destination__",
+       "duration_min": 3.8416
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pasar-minggu-tanah-abang-malam-2245",
+   "description": "Pasar Minggu → Tanah Abang, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.285,
+    "lon": 106.844
+   },
+   "destination": {
+    "lat": -6.186,
+    "lon": 106.812
+   },
+   "origin_access": [
+    {
+     "stop_id": "PSM",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6546,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "THB",
+     "mode": "walk",
+     "distance_km": 0.1778,
+     "minutes": 2.371,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "drive",
+     "distance_km": 1.6007,
+     "minutes": 3.8416,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-SRN",
+     "mode": "drive",
+     "distance_km": 1.6546,
+     "minutes": 3.9709,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "KAT",
+     "mode": "drive",
+     "distance_km": 2.2153,
+     "minutes": 5.3167,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "klender-harmoni-hujan-17",
+   "description": "Klender → Harmoni, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.2135,
+    "lon": 106.9
+   },
+   "destination": {
+    "lat": -6.1655,
+    "lon": 106.8205
+   },
+   "origin_access": [
+    {
+     "stop_id": "KLD",
+     "mode": "walk",
+     "distance_km": 0.0575,
+     "minutes": 0.7664,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-HRM",
+     "mode": "walk",
+     "distance_km": 0.0431,
+     "minutes": 0.5749,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.4476,
+     "minutes": 7.238,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "drive",
+     "distance_km": 1.6241,
+     "minutes": 8.1204,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 16.1784,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest"
+     ],
+     "total_min": 38.6344,
+     "total_fare_idr": 3000,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "KLD",
+       "duration_min": 0.7664
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "KLD",
+       "to": "MRI",
+       "duration_min": 16.63
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "MRI",
+       "to": "JUA",
+       "duration_min": 14.0
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "JUA",
+       "to": "__destination__",
+       "duration_min": 7.238
+      }
+     ]
+    },
+    {
+     "badges": [
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 42.9648,
+     "total_fare_idr": 3000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "KLD",
+       "duration_min": 0.7664
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "KLD",
+       "to": "THB",
+       "duration_min": 26.02
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "THB",
+       "to": "__destination__",
+       "duration_min": 16.1784
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "klender-harmoni-malam-2145",
+   "description": "Klender → Harmoni, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.2135,
+    "lon": 106.9
+   },
+   "destination": {
+    "lat": -6.1655,
+    "lon": 106.8205
+   },
+   "origin_access": [
+    {
+     "stop_id": "KLD",
+     "mode": "walk",
+     "distance_km": 0.0575,
+     "minutes": 0.7664,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-HRM",
+     "mode": "walk",
+     "distance_km": 0.0431,
+     "minutes": 0.5749,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.4476,
+     "minutes": 3.4742,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "drive",
+     "distance_km": 1.6241,
+     "minutes": 3.8978,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 7.7656,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "klender-harmoni-malam-2245",
+   "description": "Klender → Harmoni, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.2135,
+    "lon": 106.9
+   },
+   "destination": {
+    "lat": -6.1655,
+    "lon": 106.8205
+   },
+   "origin_access": [
+    {
+     "stop_id": "KLD",
+     "mode": "walk",
+     "distance_km": 0.0575,
+     "minutes": 0.7664,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-HRM",
+     "mode": "walk",
+     "distance_km": 0.0431,
+     "minutes": 0.5749,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.4476,
+     "minutes": 3.4742,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "drive",
+     "distance_km": 1.6241,
+     "minutes": 3.8978,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "THB",
+     "mode": "drive",
+     "distance_km": 3.2357,
+     "minutes": 7.7656,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "cikini-blok-m-hujan-17",
+   "description": "Cikini → Blok M, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.199,
+    "lon": 106.842
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "CKI",
+     "mode": "walk",
+     "distance_km": 0.1229,
+     "minutes": 1.6383,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 1.9675,
+     "minutes": 9.8377,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 2.3345,
+     "minutes": 11.6724,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 12.2251,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest"
+     ],
+     "total_min": 53.0608,
+     "total_fare_idr": 6500,
+     "transfers": 2,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "CKI",
+       "duration_min": 1.6383
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:1",
+       "from": "CKI",
+       "to": "MRI",
+       "duration_min": 7.63
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "SUD",
+       "duration_min": 12.6
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BSN",
+       "duration_min": 15.12
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "TJ-BSN",
+       "to": "__destination__",
+       "duration_min": 12.2251
+      }
+     ]
+    },
+    {
+     "badges": [
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 53.6302,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "MRI",
+       "duration_min": 9.8377
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-CIKARANG:0",
+       "from": "MRI",
+       "to": "SUD",
+       "duration_min": 12.6
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "SUD",
+       "to": "TJ-DKA",
+       "duration_min": 3.8474
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-DKA",
+       "to": "TJ-BSN",
+       "duration_min": 15.12
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "TJ-BSN",
+       "to": "__destination__",
+       "duration_min": 12.2251
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cikini-blok-m-malam-2145",
+   "description": "Cikini → Blok M, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.199,
+    "lon": 106.842
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "CKI",
+     "mode": "walk",
+     "distance_km": 0.1229,
+     "minutes": 1.6383,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 1.9675,
+     "minutes": 4.7221,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 2.3345,
+     "minutes": 5.6028,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 5.8681,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 69.4484,
+     "total_fare_idr": 6500,
+     "transfers": 1,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "CKI",
+       "duration_min": 1.6383
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "CKI",
+       "to": "JAKK",
+       "duration_min": 17.45
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "TJ-KOT",
+       "duration_min": 1.9221
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:1",
+       "from": "TJ-KOT",
+       "to": "TJ-BSN",
+       "duration_min": 42.57
+      },
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "TJ-BSN",
+       "to": "__destination__",
+       "duration_min": 5.8681
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cikini-blok-m-malam-2245",
+   "description": "Cikini → Blok M, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.199,
+    "lon": 106.842
+   },
+   "destination": {
+    "lat": -6.244,
+    "lon": 106.799
+   },
+   "origin_access": [
+    {
+     "stop_id": "CKI",
+     "mode": "walk",
+     "distance_km": 0.1229,
+     "minutes": 1.6383,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "MRI",
+     "mode": "drive",
+     "distance_km": 1.9675,
+     "minutes": 4.7221,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 2.3345,
+     "minutes": 5.6028,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.2644,
+     "minutes": 3.5255,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2012,
+     "minutes": 16.0156,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.445,
+     "minutes": 5.8681,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "citayam-jakarta-kota-hujan-17",
+   "description": "Citayam → Jakarta Kota, mode hujan, berangkat pukul 17.00",
+   "hour": 17,
+   "minute": 0,
+   "rain": true,
+   "night": false,
+   "origin": {
+    "lat": -6.448,
+    "lon": 106.803
+   },
+   "destination": {
+    "lat": -6.138,
+    "lon": 106.815
+   },
+   "origin_access": [
+    {
+     "stop_id": "CTA",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6545,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.0815,
+     "minutes": 1.0872,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.2548,
+     "minutes": 3.3973,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 68.3216,
+     "total_fare_idr": 5000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "CTA",
+       "duration_min": 1.6545
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "CTA",
+       "to": "JAKK",
+       "duration_min": 65.58
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "__destination__",
+       "duration_min": 1.0872
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "citayam-jakarta-kota-malam-2145",
+   "description": "Citayam → Jakarta Kota, mode malam, berangkat pukul 21.45",
+   "hour": 21,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.448,
+    "lon": 106.803
+   },
+   "destination": {
+    "lat": -6.138,
+    "lon": 106.815
+   },
+   "origin_access": [
+    {
+     "stop_id": "CTA",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6545,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.0815,
+     "minutes": 1.0872,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.2548,
+     "minutes": 3.3973,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 68.3216,
+     "total_fare_idr": 5000,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "CTA",
+       "duration_min": 1.6545
+      },
+      {
+       "mode": "krl",
+       "route_id": "KRL-BOGOR:0",
+       "from": "CTA",
+       "to": "JAKK",
+       "duration_min": 65.58
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "JAKK",
+       "to": "__destination__",
+       "duration_min": 1.0872
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "citayam-jakarta-kota-malam-2245",
+   "description": "Citayam → Jakarta Kota, mode malam, berangkat pukul 22.45",
+   "hour": 22,
+   "minute": 45,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.448,
+    "lon": 106.803
+   },
+   "destination": {
+    "lat": -6.138,
+    "lon": 106.815
+   },
+   "origin_access": [
+    {
+     "stop_id": "CTA",
+     "mode": "walk",
+     "distance_km": 0.1241,
+     "minutes": 1.6545,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "JAKK",
+     "mode": "walk",
+     "distance_km": 0.0815,
+     "minutes": 1.0872,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-KOT",
+     "mode": "walk",
+     "distance_km": 0.2548,
+     "minutes": 3.3973,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": []
+  },
+  {
+   "id": "blok-m-monas-malam-2330",
+   "description": "Blok M → Monas, mode malam pukul 23.30: hanya TJ-1 (24 jam) yang jalan",
+   "hour": 23,
+   "minute": 30,
+   "rain": false,
+   "night": true,
+   "origin": {
+    "lat": -6.244,
+    "lon": 106.7995
+   },
+   "destination": {
+    "lat": -6.176,
+    "lon": 106.824
+   },
+   "origin_access": [
+    {
+     "stop_id": "TJ-BLM",
+     "mode": "walk",
+     "distance_km": 0.1999,
+     "minutes": 2.6658,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-MAG",
+     "mode": "walk",
+     "distance_km": 1.2067,
+     "minutes": 16.0899,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BSN",
+     "mode": "drive",
+     "distance_km": 2.4347,
+     "minutes": 5.8432,
+     "severe_jam": false
+    }
+   ],
+   "destination_access": [
+    {
+     "stop_id": "TJ-MNS",
+     "mode": "walk",
+     "distance_km": 0.187,
+     "minutes": 2.4932,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-BI",
+     "mode": "walk",
+     "distance_km": 0.975,
+     "minutes": 13.0005,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "TJ-HRM",
+     "mode": "drive",
+     "distance_km": 1.6131,
+     "minutes": 3.8714,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "JUA",
+     "mode": "drive",
+     "distance_km": 1.637,
+     "minutes": 3.9289,
+     "severe_jam": false
+    },
+    {
+     "stop_id": "GDD",
+     "mode": "drive",
+     "distance_km": 1.8815,
+     "minutes": 4.5157,
+     "severe_jam": false
+    }
+   ],
+   "expected_itineraries": [
+    {
+     "badges": [
+      "fastest",
+      "cheapest",
+      "fewest_transfers",
+      "least_crowded"
+     ],
+     "total_min": 34.8464,
+     "total_fare_idr": 3500,
+     "transfers": 0,
+     "reroute_message": null,
+     "legs": [
+      {
+       "mode": "drive",
+       "route_id": null,
+       "from": "__origin__",
+       "to": "TJ-BSN",
+       "duration_min": 5.8432
+      },
+      {
+       "mode": "brt",
+       "route_id": "TJ-1:0",
+       "from": "TJ-BSN",
+       "to": "TJ-MNS",
+       "duration_min": 26.51
+      },
+      {
+       "mode": "walk",
+       "route_id": null,
+       "from": "TJ-MNS",
+       "to": "__destination__",
+       "duration_min": 2.4932
+      }
+     ]
+    }
+   ]
+  },
+  {
    "id": "macet-cakung",
    "description": "Akses ke Cakung macet parah (5 km/jam) → dialihkan via Kranji",
    "hour": 10,
+   "minute": 0,
+   "rain": false,
+   "night": false,
    "origin": {
     "lat": -6.2211,
     "lon": 106.9626

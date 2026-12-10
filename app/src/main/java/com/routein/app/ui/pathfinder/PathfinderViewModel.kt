@@ -63,6 +63,13 @@ data class PathfinderUiState(
     val favoriteDialog: FavoriteDialog? = null,
     /** Pesan singkat (mis. "Disimpan ke favorit"); dihapus setelah ditampilkan. */
     val message: String? = null,
+    /** Mode hujan: hindari jalan kaki terbuka > 150 m (Blueprint §7.1). */
+    val rainMode: Boolean = false,
+    /** Mode malam: hanya layanan yang masih beroperasi saat berangkat (AMARI). */
+    val nightMode: Boolean = false,
+    /** Mode hujan/malam yang dipakai pencarian terakhir (untuk catatan di hasil). */
+    val searchedRain: Boolean = false,
+    val searchedNight: Boolean = false,
 ) {
     /** Favorit untuk pasangan asal–tujuan yang sedang dipilih, bila ada. */
     val currentFavorite: FavoriteRoute?
@@ -321,6 +328,14 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
         else -> network?.stopRows?.get(stopId)?.name ?: stopId
     }
 
+    /** Mode hujan/malam dari MainViewModel; pencarian diulang bila berubah. */
+    fun setSmartModes(rain: Boolean, night: Boolean) {
+        val current = _state.value
+        if (current.rainMode == rain && current.nightMode == night) return
+        _state.update { it.copy(rainMode = rain, nightMode = night) }
+        if (current.routes.isNotEmpty() || current.searchedOnce) maybeSearch()
+    }
+
     private fun maybeSearch() {
         val current = _state.value
         val origin = current.origin ?: return
@@ -340,6 +355,9 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
                     Point(destination.coords.lat, destination.coords.lon),
                     hour,
                     access,
+                    minute = minute,
+                    rain = current.rainMode,
+                    night = current.nightMode,
                 )
             }
             val cards = itineraries.mapIndexed { index, itinerary -> RouteCard("route-$index", itinerary) }
@@ -357,6 +375,8 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
                     displays = displays,
                     selectedRouteId = cards.firstOrNull()?.id,
                     searchMillis = System.currentTimeMillis() - started,
+                    searchedRain = current.rainMode,
+                    searchedNight = current.nightMode,
                 )
             }
         }

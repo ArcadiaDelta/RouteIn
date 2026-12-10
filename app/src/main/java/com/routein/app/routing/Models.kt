@@ -34,14 +34,36 @@ enum class AccessRole { START, END }
 /** Koordinat dalam urutan GeoJSON: (lon, lat). */
 data class LonLat(val lon: Double, val lat: Double)
 
-/** Satu stasiun atau halte. `modes` = moda yang melayani halte ini. */
+/**
+ * Satu stasiun atau halte. `modes` = moda yang melayani halte ini.
+ * `coveredHub` = simpul beratap tempat halte ini berada (mode hujan); transfer jalan
+ * kaki antara dua halte dengan `coveredHub` yang sama dianggap beratap.
+ */
 data class Stop(
     val id: String,
     val name: String,
     val lat: Double,
     val lon: Double,
     val modes: Set<String> = emptySet(),
+    val coveredHub: String? = null,
 )
+
+/** Jam operasi rute dalam menit sejak 00.00 (selesai < mulai = melewati tengah malam). */
+data class ServiceWindow(val startMin: Int, val endMin: Int) {
+    companion object {
+        /** "05:00-22:00" → ServiceWindow(300, 1320); kosong/null → null. */
+        fun parse(text: String?): ServiceWindow? {
+            if (text.isNullOrBlank()) return null
+            val (start, end) = text.split("-")
+            return ServiceWindow(minuteOfDay(start), minuteOfDay(end))
+        }
+
+        private fun minuteOfDay(text: String): Int {
+            val (hours, minutes) = text.trim().split(":")
+            return hours.toInt() * 60 + minutes.toInt()
+        }
+    }
+}
 
 /**
  * Satu sisi berarah di graf: segmen kendaraan, jalan kaki, atau akses berkendara.
@@ -61,6 +83,10 @@ data class Edge(
     val geometry: List<LonLat>? = null,
     val accessRole: AccessRole? = null,
     val fareIdr: Int? = null,
+    /** Jalan kaki beratap: mode hujan tidak memberi penalti. */
+    val covered: Boolean = false,
+    /** Jam operasi rute untuk mode malam; null = tidak diketahui (selalu beroperasi). */
+    val serviceWindow: ServiceWindow? = null,
 )
 
 /**

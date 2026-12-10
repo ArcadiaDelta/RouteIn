@@ -53,6 +53,20 @@ TRANSFER_PENALTY = 10_000
 # Paling lengang: penalti kecil agar rute tidak berputar-putar lewat jalur sepi.
 LEAST_CROWDED_TRANSFER_PENALTY_MIN = 5.0
 
+# --- Mode hujan (Blueprint §7.1) ---
+# Jalan kaki di luar ruangan lebih dari 150 m tanpa atap diberi penalti
+# 3,5 × waktu jalannya. Penalti hanya memengaruhi pilihan rute; durasi yang
+# ditampilkan tetap waktu jalan sebenarnya.
+RAIN_MIN_WALK_KM = 0.15
+RAIN_WALK_PENALTY_FACTOR = 3.5
+
+# --- Mode malam (Blueprint §7.1, Kereta Terakhir & AMARI) ---
+# Rute yang tidak beroperasi pada jam berangkat tidak boleh dinaiki, sehingga
+# pencarian beralih ke layanan 24 jam (AMARI).
+MINUTES_PER_DAY = 24 * 60
+# Jendela sepanjang ini (mis. '00:00-23:59') dianggap beroperasi 24 jam.
+FULL_DAY_WINDOW_MIN = MINUTES_PER_DAY - 1
+
 StepFunction = Callable[[SearchState, Edge], tuple[float, FareZone | None]]
 
 
@@ -65,12 +79,54 @@ class TripContext:
     `rail_between` = tabel jarak terpendek per sistem rel dari graf
     (`TransitGraph.rail_between`), dipakai untuk tarif kereta saat tap-out.
     `crowd` = tabel kepadatan untuk kategori paling lengang.
+    `minute` = menit jam keberangkatan (0–59), untuk jam operasi mode malam.
+    `rain` / `night` = mode hujan / mode malam aktif.
     """
 
     hour: int
     fare_config: FareConfig
     rail_between: RailTables
     crowd: CrowdConfig = field(default_factory=CrowdConfig)
+    minute: int = 0
+    rain: bool = False
+    night: bool = False
+
+    @property
+    def minute_of_day(self) -> int:
+        """Jam berangkat dalam menit sejak 00.00."""
+        return self.hour * 60 + self.minute
+
+
+def is_in_window(window: tuple[int, int] | None, minute_of_day: int) -> bool:
+    """True bila `minute_of_day` di dalam jam operasi `window` (None = selalu)."""
+    if window is None:
+        return True
+    start, end = window
+    if (end - start) % MINUTES_PER_DAY >= FULL_DAY_WINDOW_MIN:
+        return True
+    if start <= end:
+        return start <= minute_of_day <= end
+    return minute_of_day >= start or minute_of_day <= end  # melewati tengah malam
+
+
+def is_edge_running(edge: Edge, trip: TripContext) -> bool:
+    """Mode malam: edge kendaraan hanya boleh bila rutenya beroperasi saat berangkat.
+
+    Asumsi penyederhanaan (sama seperti tarif): jam berangkat dipakai untuk
+    seluruh perjalanan. Tanpa mode malam semua edge boleh.
+    """
+    if not trip.night or edge.route_id is None:
+        return True
+    return is_in_window(edge.service_window, trip.minute_of_day)
+
+
+def rain_penalty_minutes(edge: Edge, trip: TripContext) -> float:
+    """Penalti mode hujan (menit) untuk jalan kaki terbuka lebih dari 150 m."""
+    if not trip.rain or edge.mode != WALK or edge.covered:
+        return 0.0
+    if edge.distance_km <= RAIN_MIN_WALK_KM:
+        return 0.0
+    return RAIN_WALK_PENALTY_FACTOR * edge.travel_min
 
 
 def is_edge_allowed(state: SearchState, edge: Edge) -> bool:
@@ -118,6 +174,11 @@ def ride_minutes(edge: Edge, trip: TripContext) -> float:
 def step_minutes(state: SearchState, edge: Edge, trip: TripContext) -> float:
     """Total menit untuk melewati satu edge: tunggu (bila naik) + perjalanan."""
     return wait_minutes(state, edge) + ride_minutes(edge, trip)
+
+
+def weighted_minutes(state: SearchState, edge: Edge, trip: TripContext) -> float:
+    """`step_minutes` ditambah penalti mode hujan (dipakai sebagai biaya, bukan durasi)."""
+    return step_minutes(state, edge, trip) + rain_penalty_minutes(edge, trip)
 
 
 def pending_rail_fare(state: SearchState, trip: TripContext) -> int:
@@ -217,7 +278,7 @@ def fastest_step(trip: TripContext) -> StepFunction:
     """Step function kategori tercepat: biaya = menit."""
 
     def step(state: SearchState, edge: Edge) -> tuple[float, FareZone | None]:
-        return step_minutes(state, edge, trip), None
+        return weighted_minutes(state, edge, trip), None
 
     return step
 
@@ -237,7 +298,9 @@ def cheapest_step(trip: TripContext) -> StepFunction:
 
     def step(state: SearchState, edge: Edge) -> tuple[float, FareZone | None]:
         rupiah, zone = step_fare(state, edge, trip)
-        time_cost = CHEAPEST_TIME_VALUE_IDR_PER_MIN * step_minutes(state, edge, trip)
+        time_cost = CHEAPEST_TIME_VALUE_IDR_PER_MIN * weighted_minutes(
+            state, edge, trip
+        )
         penalty = boarding_penalty(state, edge, CHEAPEST_BOARDING_PENALTY_IDR)
         return rupiah + time_cost + penalty, zone
 
@@ -264,7 +327,7 @@ def fewest_transfers_step(trip: TripContext) -> StepFunction:
 
     def step(state: SearchState, edge: Edge) -> tuple[float, FareZone | None]:
         penalty = boarding_penalty(state, edge, TRANSFER_PENALTY)
-        return penalty + step_minutes(state, edge, trip), None
+        return penalty + weighted_minutes(state, edge, trip), None
 
     return step
 
@@ -286,6 +349,7 @@ def least_crowded_step(trip: TripContext) -> StepFunction:
             wait_minutes(state, edge)
             + crowded_ride_minutes(edge, trip)
             + boarding_penalty(state, edge, LEAST_CROWDED_TRANSFER_PENALTY_MIN)
+            + rain_penalty_minutes(edge, trip)
         )
         return cost, None
 

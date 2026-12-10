@@ -49,6 +49,9 @@ class Stop:
     lat: float
     lon: float
     modes: tuple[str, ...] = ()
+    # Simpul beratap (skybridge/terowongan) tempat halte ini berada, untuk mode
+    # hujan. Transfer jalan kaki antara dua halte di simpul yang sama = beratap.
+    covered_hub: str | None = None
 
 
 @dataclass(frozen=True)
@@ -61,6 +64,9 @@ class Edge:
     tujuan; None untuk edge biasa (termasuk transfer jalan kaki antarhalte).
     `fare_idr` = tarif sekali naik rute ini dari data (GTFS), atau None bila
     tidak ada (dipakai tarif default dari `FareConfig`). Tidak dipakai untuk KRL.
+    `covered` = jalan kaki ini beratap (mode hujan tidak memberi penalti).
+    `service_window` = jam operasi rute (menit sejak 00.00: mulai, selesai) untuk
+    mode malam; None = tidak diketahui (dianggap selalu beroperasi).
     """
 
     from_stop: str
@@ -73,6 +79,8 @@ class Edge:
     geometry: tuple[LonLat, ...] | None = None
     access_role: AccessRole | None = None
     fare_idr: int | None = None
+    covered: bool = False
+    service_window: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True)

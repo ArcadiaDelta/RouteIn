@@ -253,7 +253,7 @@ def _route_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
     for variant in variants:
         route = variant.route
         window = route_operating_window_s(feed, route.route_id)
-        hours = f"{_format_hhmm(window[0])}-{_format_hhmm(window[1])}" if window else ""
+        hours = operating_hours_text(feed, route.route_id)
         is_24h = window is not None and window[1] - window[0] >= TWENTY_FOUR_HOUR_MIN_S
         rows.append(
             (
@@ -273,6 +273,14 @@ def _route_rows(feed: GtfsFeed, variants: list[RouteVariant]) -> list[tuple]:
             )
         )
     return rows
+
+
+def operating_hours_text(feed: GtfsFeed, route_id: str) -> str:
+    """Jam operasi rute 'HH:MM-HH:MM' (kosong bila tidak diketahui)."""
+    window = route_operating_window_s(feed, route_id)
+    if window is None:
+        return ""
+    return f"{_format_hhmm(window[0])}-{_format_hhmm(window[1])}"
 
 
 def stop_hubs(feed: GtfsFeed, stop_ids: list[str]) -> dict[str, str | None]:
@@ -395,6 +403,7 @@ def write_network_json(
         for stop_id in variant.stop_ids:
             modes_at_stop.setdefault(stop_id, set()).add(variant.mode)
 
+    hubs = stop_hubs(feed, used_stop_ids(variants))
     stops = [
         {
             "id": stop_id,
@@ -402,9 +411,14 @@ def write_network_json(
             "lat": feed.stops[stop_id].lat,
             "lon": feed.stops[stop_id].lon,
             "modes": sorted(modes_at_stop[stop_id]),
+            "covered_hub": hubs[stop_id],
         }
         for stop_id in used_stop_ids(variants)
     ]
+    hours = {
+        variant.variant_id: operating_hours_text(feed, variant.route.route_id)
+        for variant in variants
+    }
     route_segments = [
         {
             "route_id": seg.variant_id,
@@ -415,6 +429,7 @@ def write_network_json(
             "travel_min": round(seg.travel_min, 3),
             "headway_min": round(seg.headway_min, 2),
             "fare_idr": seg.fare_idr,
+            "operating_hours": hours.get(seg.variant_id, ""),
         }
         for seg in segments
     ]

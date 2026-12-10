@@ -47,6 +47,13 @@ FORMAT_VERSION = 1
 # 06.00: tarif TJ pagi + jam sibuk; 10.00: di luar jam sibuk; 17.00: jam sibuk sore.
 HOURS = (6, 10, 17)
 JAM_CASE_HOUR = 10
+# Mode hujan: jam sibuk sore. Mode malam: setelah KRL Cikarang tutup (21.30)
+# tetapi KRL Bogor masih jalan, dan setelah semua KRL tutup (22.00).
+RAIN_HOUR = 17
+NIGHT_TIMES = ((21, 45), (22, 45))
+# Kasus malam yang tetap punya rute: koridor TJ-1 saja.
+NIGHT_BUS_ORIGIN = Point(-6.2440, 106.7995)
+NIGHT_BUS_DESTINATION = Point(-6.1760, 106.8240)
 DECIMALS = 4  # angka desimal dibulatkan supaya file stabil dan mudah dibaca
 MINUTES_TOLERANCE = 0.01  # selisih menit yang masih dianggap sama di test Kotlin
 
@@ -125,6 +132,25 @@ def rules_section() -> dict[str, Any]:
             "titik tujuan) hanya boleh dilewati tepat setelah turun kendaraan "
             "(route_id state tidak kosong). Edge dari titik awal selalu boleh."
         ),
+        "rain": {
+            "min_walk_km": weights.RAIN_MIN_WALK_KM,
+            "walk_penalty_factor": weights.RAIN_WALK_PENALTY_FACTOR,
+            "note": (
+                "Penalti = faktor × travel_min untuk edge jalan kaki (transfer "
+                "maupun akses) yang distance_km > min_walk_km dan tidak beratap. "
+                "Transfer beratap = kedua halte punya covered_hub yang sama. "
+                "Ditambahkan ke biaya semua kategori (termurah: × nilai waktu); "
+                "durasi itinerary tidak berubah."
+            ),
+        },
+        "night": {
+            "full_day_window_min": weights.FULL_DAY_WINDOW_MIN,
+            "note": (
+                "Mode malam: edge kendaraan hanya boleh bila jam berangkat "
+                "(hour:minute) ada di operating_hours rutenya (batas inklusif; "
+                "selesai < mulai = melewati tengah malam; kosong = selalu)."
+            ),
+        },
         "minutes_tolerance": MINUTES_TOLERANCE,
     }
 
@@ -199,10 +225,21 @@ def build_case(
     destination: Point,
     hour: int,
     inner_access: AccessProvider,
+    *,
+    minute: int = 0,
+    rain: bool = False,
+    night: bool = False,
 ) -> dict[str, Any]:
     """Jalankan mesin Python untuk satu kasus dan susun hasilnya."""
     recorder = RecordingAccess(inner_access)
-    trip = TripContext(hour, FareConfig(), transit_graph.rail_between)
+    trip = TripContext(
+        hour,
+        FareConfig(),
+        transit_graph.rail_between,
+        minute=minute,
+        rain=rain,
+        night=night,
+    )
     itineraries = asyncio.run(
         plan_trip(transit_graph, origin, destination, trip, recorder)
     )
@@ -210,6 +247,9 @@ def build_case(
         "id": case_id,
         "description": description,
         "hour": hour,
+        "minute": minute,
+        "rain": rain,
+        "night": night,
         "origin": {"lat": origin.lat, "lon": origin.lon},
         "destination": {"lat": destination.lat, "lon": destination.lon},
         "origin_access": _access_list(transit_graph, origin, recorder, True, hour),
@@ -237,6 +277,46 @@ def build_golden_cases() -> dict[str, Any]:
                     FakeTrafficAccess({}),
                 )
             )
+    for scenario in SCENARIOS:
+        cases.append(
+            build_case(
+                transit_graph,
+                f"{_slug(scenario.name)}-hujan-{RAIN_HOUR:02d}",
+                f"{scenario.name}, mode hujan, berangkat pukul {RAIN_HOUR:02d}.00",
+                scenario.origin,
+                scenario.destination,
+                RAIN_HOUR,
+                FakeTrafficAccess({}),
+                rain=True,
+            )
+        )
+        for hour, minute in NIGHT_TIMES:
+            cases.append(
+                build_case(
+                    transit_graph,
+                    f"{_slug(scenario.name)}-malam-{hour:02d}{minute:02d}",
+                    f"{scenario.name}, mode malam, berangkat pukul {hour:02d}.{minute:02d}",
+                    scenario.origin,
+                    scenario.destination,
+                    hour,
+                    FakeTrafficAccess({}),
+                    minute=minute,
+                    night=True,
+                )
+            )
+    cases.append(
+        build_case(
+            transit_graph,
+            "blok-m-monas-malam-2330",
+            "Blok M → Monas, mode malam pukul 23.30: hanya TJ-1 (24 jam) yang jalan",
+            NIGHT_BUS_ORIGIN,
+            NIGHT_BUS_DESTINATION,
+            23,
+            FakeTrafficAccess({}),
+            minute=30,
+            night=True,
+        )
+    )
     cases.append(
         build_case(
             transit_graph,

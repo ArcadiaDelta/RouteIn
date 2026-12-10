@@ -163,11 +163,19 @@ fun PathfinderScreen(
                 state.isSearching -> item { LoadingBox("Mencari rute terbaik…") }
                 state.searchedOnce && state.routes.isEmpty() -> item {
                     InfoBox(
-                        "Tidak ada rute. Pastikan titik awal dan tujuan berada dalam 2,5 km dari halte atau stasiun.",
+                        if (state.searchedNight) {
+                            "🌙 Tidak ada layanan yang masih beroperasi pada jam ini di sekitar titik awal " +
+                                "dan tujuan. Coba ubah jam berangkat atau matikan mode malam."
+                        } else {
+                            "Tidak ada rute. Pastikan titik awal dan tujuan berada dalam 2,5 km dari halte atau stasiun."
+                        },
                         AccentWarning,
                     )
                 }
                 else -> {
+                    smartModeNote(state.searchedRain, state.searchedNight)?.let { note ->
+                        item { InfoBox(note, AccentPrimary) }
+                    }
                     val alerts = state.routes.mapNotNull { it.itinerary.rerouteMessage }.distinct()
                     items(alerts) { InfoBox("⚠️ $it", AccentWarning) }
                     items(state.routes, key = { it.id }) { card ->
@@ -483,6 +491,15 @@ private fun Chip(text: String, active: Boolean, onClick: () -> Unit) {
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
     )
+}
+
+/** Catatan di atas hasil saat mode hujan/malam ikut menentukan rute. */
+internal fun smartModeNote(rain: Boolean, night: Boolean): String? = when {
+    rain && night -> "🌧️🌙 Mode hujan & malam aktif: jalan kaki terbuka dihindari dan hanya layanan " +
+        "yang masih beroperasi yang dipakai."
+    rain -> "🌧️ Mode hujan aktif: rute dengan jalan kaki terbuka lebih dari 150 m dihindari."
+    night -> "🌙 Mode malam aktif: hanya layanan yang masih beroperasi pada jam berangkat."
+    else -> null
 }
 
 @Composable

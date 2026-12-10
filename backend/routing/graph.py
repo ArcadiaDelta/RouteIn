@@ -66,6 +66,22 @@ def walk_minutes(distance_km: float, speed_kmh: float = WALK_SPEED_KMH) -> float
     return distance_km / speed_kmh * MINUTES_PER_HOUR
 
 
+def parse_operating_hours(text: str | None) -> tuple[int, int] | None:
+    """'05:00-22:00' → (300, 1320) menit sejak 00.00; kosong/None → None.
+
+    Selesai < mulai berarti melewati tengah malam (mis. '05:00-00:30').
+    """
+    if not text:
+        return None
+    start, end = text.split("-")
+    return _minute_of_day(start), _minute_of_day(end)
+
+
+def _minute_of_day(text: str) -> int:
+    hours, minutes = text.strip().split(":")
+    return int(hours) * MINUTES_PER_HOUR + int(minutes)
+
+
 def load_network(path: Path) -> tuple[list[Stop], list[Edge]]:
     """Baca file JSON berisi `stops` dan `route_segments`.
 
@@ -82,6 +98,7 @@ def load_network(path: Path) -> tuple[list[Stop], list[Edge]]:
             lat=item["lat"],
             lon=item["lon"],
             modes=tuple(item.get("modes", [])),
+            covered_hub=item.get("covered_hub"),
         )
         for item in raw["stops"]
     ]
@@ -95,10 +112,16 @@ def load_network(path: Path) -> tuple[list[Stop], list[Edge]]:
             travel_min=item["travel_min"],
             headway_min=item["headway_min"],
             fare_idr=item.get("fare_idr"),  # opsional; data lama tidak punya
+            service_window=parse_operating_hours(item.get("operating_hours")),
         )
         for item in raw["route_segments"]
     ]
     return stops, segments
+
+
+def is_covered_walk(a: Stop, b: Stop) -> bool:
+    """Jalan kaki beratap bila kedua halte di simpul beratap yang sama."""
+    return a.covered_hub is not None and a.covered_hub == b.covered_hub
 
 
 def build_walk_edges(stops: list[Stop], max_km: float) -> list[Edge]:
@@ -106,8 +129,9 @@ def build_walk_edges(stops: list[Stop], max_km: float) -> list[Edge]:
     edges = []
     for a, b, distance in find_close_pairs(stops, max_km):
         minutes = walk_minutes(distance)
-        edges.append(Edge(a.id, b.id, WALK, None, distance, minutes))
-        edges.append(Edge(b.id, a.id, WALK, None, distance, minutes))
+        covered = is_covered_walk(a, b)
+        edges.append(Edge(a.id, b.id, WALK, None, distance, minutes, covered=covered))
+        edges.append(Edge(b.id, a.id, WALK, None, distance, minutes, covered=covered))
     return edges
 
 

@@ -65,13 +65,17 @@ class TransitGraph(
             return TransitGraph(stopsById, edgesFrom, buildRailTables(segments))
         }
 
+        /** Jalan kaki beratap bila kedua halte di simpul beratap yang sama. */
+        fun isCoveredWalk(a: Stop, b: Stop): Boolean = a.coveredHub != null && a.coveredHub == b.coveredHub
+
         /** Edge jalan kaki dua arah untuk setiap pasangan halte berjarak <= `maxKm`. */
         fun buildWalkEdges(stops: List<Stop>, maxKm: Double): List<Edge> {
             val edges = ArrayList<Edge>()
             for ((a, b, distance) in Geo.findClosePairs(stops, maxKm)) {
                 val minutes = walkMinutes(distance)
-                edges.add(Edge(a.id, b.id, Modes.WALK, null, distance, minutes))
-                edges.add(Edge(b.id, a.id, Modes.WALK, null, distance, minutes))
+                val covered = isCoveredWalk(a, b)
+                edges.add(Edge(a.id, b.id, Modes.WALK, null, distance, minutes, covered = covered))
+                edges.add(Edge(b.id, a.id, Modes.WALK, null, distance, minutes, covered = covered))
             }
             return edges
         }

@@ -16,6 +16,8 @@ data class RouteInfo(
     val baseFareIdr: Int,
     val headwayMinutes: Double,
     val mode: String,
+    /** "HH:MM-HH:MM" dari `transit_routes.operatingHours`; kosong = tidak diketahui. */
+    val operatingHours: String = "",
 )
 
 /** Satu baris tabel `stations_haltes`. */
@@ -26,6 +28,8 @@ data class StopRow(
     val lat: Double,
     val lng: Double,
     val servingRouteIds: List<String>,
+    /** Simpul beratap (lihat [TransitNetwork.coveredHubs]); null = tidak beratap. */
+    val coveredHub: String? = null,
 )
 
 /** Satu baris `graph_edges` yang punya `routeId` (segmen kendaraan). */
@@ -88,6 +92,29 @@ class TransitNetwork(
         fun modesFromGeoJson(text: String): Map<String, String> =
             routeFeaturesFromGeoJson(text).mapValues { it.value.mode }
 
+        /**
+         * Simpul beratap per halte dari pasangan transfer jalan kaki beratap di
+         * `graph_edges` (`routeId IS NULL AND isCovered = 1`). Pasangan beratap selalu
+         * berada di simpul yang sama, jadi komponen terhubungnya = simpul. Nama simpul
+         * = id halte terkecil di komponen (yang penting hanya sama/tidak).
+         */
+        fun coveredHubs(coveredPairs: List<Pair<String, String>>): Map<String, String> {
+            val parent = HashMap<String, String>()
+            fun find(id: String): String {
+                var root = id
+                while (parent.getOrPut(root) { root } != root) root = parent.getValue(root)
+                return root
+            }
+            for ((a, b) in coveredPairs) {
+                val ra = find(a)
+                val rb = find(b)
+                if (ra != rb) {
+                    if (ra < rb) parent[rb] = ra else parent[ra] = rb
+                }
+            }
+            return parent.keys.associateWith { find(it) }
+        }
+
         fun parseIdList(json: String): List<String> {
             val array = JSONArray(json)
             return (0 until array.length()).map { array.getString(it) }
@@ -107,6 +134,7 @@ class TransitNetwork(
                     lat = row.lat,
                     lon = row.lng,
                     modes = row.servingRouteIds.mapNotNullTo(LinkedHashSet()) { routesById[it]?.mode },
+                    coveredHub = row.coveredHub,
                 )
             }
             val segments = edges.map { row ->
@@ -120,6 +148,7 @@ class TransitNetwork(
                     travelMin = row.durationMin,
                     headwayMin = route.headwayMinutes,
                     fareIdr = route.baseFareIdr,
+                    serviceWindow = ServiceWindow.parse(route.operatingHours),
                 )
             }
             return TransitNetwork(

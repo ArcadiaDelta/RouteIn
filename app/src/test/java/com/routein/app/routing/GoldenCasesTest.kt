@@ -33,6 +33,7 @@ class GoldenCasesTest {
             Stop(
                 it.getString("id"), it.getString("name"), it.getDouble("lat"), it.getDouble("lon"),
                 it.optJSONArray("modes")?.strings()?.toSet().orEmpty(),
+                coveredHub = if (it.has("covered_hub") && !it.isNull("covered_hub")) it.getString("covered_hub") else null,
             )
         }
         val segments = raw.getJSONArray("route_segments").objects().map {
@@ -45,6 +46,7 @@ class GoldenCasesTest {
                 travelMin = it.getDouble("travel_min"),
                 headwayMin = it.getDouble("headway_min"),
                 fareIdr = if (it.has("fare_idr") && !it.isNull("fare_idr")) it.getInt("fare_idr") else null,
+                serviceWindow = ServiceWindow.parse(it.optString("operating_hours")),
             )
         }
         return TransitGraph.build(stops, segments)
@@ -111,6 +113,11 @@ class GoldenCasesTest {
         assertEquals(peak.getDouble("peak_speed_kmh"), Access.PEAK_ESTIMATED_SPEED_KMH, 0.0)
         assertEquals(peak.getDouble("off_peak_speed_kmh"), Access.OFF_PEAK_ESTIMATED_SPEED_KMH, 0.0)
 
+        val rain = r.getJSONObject("rain")
+        assertEquals(rain.getDouble("min_walk_km"), Weights.RAIN_MIN_WALK_KM, 0.0)
+        assertEquals(rain.getDouble("walk_penalty_factor"), Weights.RAIN_WALK_PENALTY_FACTOR, 0.0)
+        assertEquals(r.getJSONObject("night").getInt("full_day_window_min"), Weights.FULL_DAY_WINDOW_MIN)
+
         val crowd = r.getJSONObject("crowd")
         val cc = CrowdConfig()
         assertEquals(crowd.getJSONArray("peak_hours").ints().toSet(), cc.peakHours)
@@ -149,7 +156,14 @@ class GoldenCasesTest {
                 candidates(engine, destination, case.getJSONArray("destination_access"), hour, id, failures)
 
             val actual = engine.planWithCandidates(
-                originCandidates, destinationCandidates, engine.tripContext(case.getInt("hour")),
+                originCandidates,
+                destinationCandidates,
+                engine.tripContext(
+                    hour,
+                    minute = case.optInt("minute", 0),
+                    rain = case.optBoolean("rain", false),
+                    night = case.optBoolean("night", false),
+                ),
             )
             compare(id, case.getJSONArray("expected_itineraries").objects(), actual, failures)
         }

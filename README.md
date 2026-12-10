@@ -25,9 +25,10 @@ Semua perhitungan rute berjalan di HP dari data yang dibundel di aplikasi, jadi 
 | **Tema** | ✅ | Terang, gelap, atau ikut sistem. Splash beranimasi saat aplikasi dibuka. |
 | Filter moda di peta | 🚧 | Tombol Kereta/Bus/Van baru mengubah warna. |
 | **Pencarian Explore** | ✅ | Cari stasiun, halte, dan jalur langsung di HP, tahan salah ketik ("stasun mangarai" tetap ketemu Manggarai). Hasil bisa disaring per jenis. Memilih tempat menandainya di peta dan membuka tombol *Rute dari/ke sini*. Memilih jalur menyorot garisnya di peta dan menampilkan tarif serta selang kedatangan. |
-| Mode Hujan / Malam | 🚧 | Saklarnya ada, belum memengaruhi rute. |
+| **Mode Hujan / Malam** | ✅ | **Hujan**: jalan kaki terbuka lebih dari 150 m diberi penalti 3,5× waktunya, jadi rute dengan transfer beratap (skybridge) lebih dipilih. Menyala sendiri bila curah hujan di Jabodetabek > 0,5 mm (Open-Meteo, dicek tiap 15 menit, lokasi yang dikirim hanya titik tengah Jabodetabek). **Malam**: rute yang sudah tutup pada jam berangkat tidak dipakai, sehingga hanya layanan yang masih jalan (termasuk AMARI 24 jam) yang muncul. Menyala sendiri pukul 22.30–04.30 WIB. Saklar manual selalu menang; tanda *auto* muncul saat deteksi otomatis aktif. |
 | Lalu lintas langsung (OSRM, TomTom) | 🚧 | Sudah ada di mesin Python, belum dipanggil dari aplikasi. |
-| NFC cek saldo, jadwal kereta, wilayah Yogyakarta | 🚧 | Masih tombol placeholder. |
+| **NFC cek saldo** | ✅ | Tempel kartu di layar *Cek Saldo Kartu* (tombol NFC di peta). Membaca e-Money, TapCash, Brizzi, Flazz, JakCard, dan KMT, hanya baca, tanpa top-up. Menampilkan apakah saldo cukup untuk gerbang (minimal Rp5.000) dan tarif rute yang dipilih. Perintah kartu dari dokumentasi komunitas, belum resmi dari bank; Flazz generasi lama dan sebagian Brizzi saldonya terkunci. **Belum dicoba dengan kartu fisik.** |
+| Jadwal kereta, wilayah Yogyakarta | 🚧 | Masih tombol placeholder. |
 
 ## Data
 
@@ -54,7 +55,7 @@ Mesin rute    Kotlin murni, tanpa Android (bisa dites JVM)  routing/
 Data & peta   SQLite + GeoJSON (aset), DataStore, MapLibre  data/, map/, alarm/
 ```
 
-Mesin rute Kotlin adalah port dari mesin referensi Python di [`backend/routing/`](backend/routing). Kebenarannya dicek terhadap [`tests/routing/golden/golden_cases.json`](tests/routing/golden/golden_cases.json) (31 kasus) dan terhadap keluaran Python pada data asli.
+Mesin rute Kotlin adalah port dari mesin referensi Python di [`backend/routing/`](backend/routing). Kebenarannya dicek terhadap [`tests/routing/golden/golden_cases.json`](tests/routing/golden/golden_cases.json) (62 kasus) dan terhadap keluaran Python pada data asli.
 
 ### Struktur folder
 
@@ -104,10 +105,10 @@ APK-nya ada di `app/build/outputs/apk/debug/app-debug.apk`.
 ```
 
 Isi tes ini:
-- **`GoldenCasesTest`**: 31 kasus golden, mencakup kandidat halte, perkiraan jam sibuk, 4 kategori rute, dan tarif.
-- **`RealNetworkTest`**: rute di data asli dibandingkan dengan keluaran Python, lewat variabel lingkungan `ROUTEIN_PY_EXPECTED`.
+- **`GoldenCasesTest`**: 62 kasus golden, mencakup kandidat halte, perkiraan jam sibuk, 4 kategori rute, tarif, mode hujan, dan mode malam.
+- **`RealNetworkTest`**: rute di data asli valid dan cepat, mode malam hanya memakai rute yang masih beroperasi, dan (opsional) dibandingkan dengan keluaran Python lewat variabel lingkungan `ROUTEIN_PY_EXPECTED`.
 - **`PlaceSearchTest`**: urutan hasil pencarian harus sama persis dengan acuan Python di [`tests/scripts/golden/search_golden.json`](tests/scripts/golden/search_golden.json).
-- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**, **`LineBoundsTest`**.
+- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**, **`LineBoundsTest`**, **`SmartModeDetectorTest`**, **`CardProtocolsTest`** (pembacaan saldo tiap jenis kartu dengan kartu tiruan).
 
 ### Mencoba Sleep Alarm di emulator
 
@@ -136,7 +137,7 @@ python -m venv .venv
 
 | Perintah | Fungsi |
 |---|---|
-| `.venv\Scripts\python -m pytest` | Semua tes Python (253 tes) |
+| `.venv\Scripts\python -m pytest` | Semua tes Python (278 tes) |
 | `.venv\Scripts\python -m scripts.build_transit_assets --download` | Unduh GTFS + data OSM lalu bangun ulang aset transit |
 | `.venv\Scripts\python -m tools.simulator.server` | Simulator peta dan rute di browser, buka http://127.0.0.1:8765 |
 | `.venv\Scripts\python -m tools.simulator.server --live` | Simulator dengan akses lewat OSRM dan lalu lintas langsung |

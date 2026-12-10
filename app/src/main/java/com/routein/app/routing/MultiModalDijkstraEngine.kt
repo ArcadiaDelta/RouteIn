@@ -20,17 +20,22 @@ class MultiModalDijkstraEngine(
     private class RequestGraph(
         val base: TransitGraph,
         val extraEdgesFrom: Map<String, List<Edge>>,
+        val trip: TripContext? = null,
     ) : SearchGraph {
         override fun hasStop(stopId: String): Boolean =
             stopId == ORIGIN_ID || stopId == DESTINATION_ID || base.hasStop(stopId)
 
+        /** Mode malam: edge rute yang tidak beroperasi saat berangkat dibuang. */
         override fun outgoing(stopId: String): List<Edge> {
-            val extra = extraEdgesFrom[stopId] ?: return base.outgoing(stopId)
-            return base.outgoing(stopId) + extra
+            val extra = extraEdgesFrom[stopId]
+            val edges = if (extra == null) base.outgoing(stopId) else base.outgoing(stopId) + extra
+            if (trip == null || !trip.night) return edges
+            return edges.filter { Weights.isEdgeRunning(it, trip) }
         }
     }
 
-    fun tripContext(hour: Int): TripContext = TripContext(hour, fareConfig, graph.railBetween, crowdConfig)
+    fun tripContext(hour: Int, minute: Int = 0, rain: Boolean = false, night: Boolean = false): TripContext =
+        TripContext(hour, fareConfig, graph.railBetween, crowdConfig, minute = minute, rain = rain, night = night)
 
     /**
      * Halte kandidat di sekitar `point`, terurut dari yang terdekat:
@@ -55,11 +60,19 @@ class MultiModalDijkstraEngine(
         }
 
     /** Cari rute untuk semua kategori. Kosong bila tidak ada halte dalam radius / tidak terjangkau. */
-    suspend fun plan(origin: Point, destination: Point, hour: Int, access: AccessProvider): List<Itinerary> {
+    suspend fun plan(
+        origin: Point,
+        destination: Point,
+        hour: Int,
+        access: AccessProvider,
+        minute: Int = 0,
+        rain: Boolean = false,
+        night: Boolean = false,
+    ): List<Itinerary> {
         val originCandidates = findCandidates(origin, access, toStop = true, hour = hour)
         val destinationCandidates = findCandidates(destination, access, toStop = false, hour = hour)
         if (originCandidates.isEmpty() || destinationCandidates.isEmpty()) return emptyList()
-        return planWithCandidates(originCandidates, destinationCandidates, tripContext(hour))
+        return planWithCandidates(originCandidates, destinationCandidates, tripContext(hour, minute, rain, night))
     }
 
     /** Bagian sinkron dari [plan], setelah perkiraan akses tersedia. */
@@ -68,7 +81,7 @@ class MultiModalDijkstraEngine(
         destinationCandidates: List<Candidate>,
         trip: TripContext,
     ): List<Itinerary> {
-        val requestGraph = buildRequestGraph(originCandidates, destinationCandidates)
+        val requestGraph = buildRequestGraph(originCandidates, destinationCandidates, trip)
         val results = ArrayList<Itinerary>()
         for ((badge, makeStep) in categories()) {
             val found = Dijkstra.findPath(requestGraph, ORIGIN_ID, DESTINATION_ID, makeStep(trip)) ?: continue
@@ -83,14 +96,18 @@ class MultiModalDijkstraEngine(
         return Dedupe.mergeDuplicates(results)
     }
 
-    private fun buildRequestGraph(origins: List<Candidate>, destinations: List<Candidate>): RequestGraph {
+    private fun buildRequestGraph(
+        origins: List<Candidate>,
+        destinations: List<Candidate>,
+        trip: TripContext,
+    ): RequestGraph {
         val extra = LinkedHashMap<String, MutableList<Edge>>()
         extra[ORIGIN_ID] = origins.mapTo(ArrayList()) { accessEdge(ORIGIN_ID, it.stop.id, it.access, AccessRole.START) }
         for (candidate in destinations) {
             extra.getOrPut(candidate.stop.id) { ArrayList() }
                 .add(accessEdge(candidate.stop.id, DESTINATION_ID, candidate.access, AccessRole.END))
         }
-        return RequestGraph(graph, extra)
+        return RequestGraph(graph, extra, trip)
     }
 
     private fun accessEdge(fromId: String, toId: String, estimate: AccessEstimate, role: AccessRole) = Edge(

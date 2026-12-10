@@ -194,3 +194,16 @@ def test_network_json_works_with_routing_engine(built: tuple[Path, Path]) -> Non
     back = find_path(graph, "C", "A", fastest_step(trip))
     assert back is not None
     assert {edge.route_id for edge in back.edges} == {"1:1"}
+
+
+def test_network_json_has_rain_and_night_data(built: tuple[Path, Path]) -> None:
+    """network.json membawa simpul beratap (mode hujan) dan jam operasi (mode malam)."""
+    _, network = built
+    raw = json.loads(network.read_text(encoding="utf-8"))
+    assert all("covered_hub" in stop for stop in raw["stops"])
+    hours = {seg["route_id"]: seg["operating_hours"] for seg in raw["route_segments"]}
+    assert hours["1:0"]  # BRT 1 punya frequencies → jam operasi diketahui
+    _, segments = load_network(network)
+    assert all(
+        seg.service_window is not None for seg in segments if seg.route_id == "1:0"
+    )

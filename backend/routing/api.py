@@ -63,6 +63,8 @@ class RouteRequest(BaseModel):
     origin: Coordinate
     destination: Coordinate
     depart_at: datetime | None = None
+    rain: bool = False
+    night: bool = False
 
 
 class LineString(BaseModel):
@@ -130,16 +132,34 @@ def get_access_provider() -> AccessProvider:
 # --- Konversi ---
 
 
+def departure_time(depart_at: datetime | None) -> datetime:
+    """Waktu keberangkatan dalam WIB. Kosong = sekarang; tanpa zona = WIB."""
+    if depart_at is None:
+        return datetime.now(WIB)
+    if depart_at.tzinfo is None:
+        depart_at = depart_at.replace(tzinfo=WIB)
+    return depart_at.astimezone(WIB)
+
+
 def departure_hour(depart_at: datetime | None) -> int:
     """Jam keberangkatan (0–23) dalam WIB.
 
     Kosong = sekarang. Tanpa zona waktu = dianggap WIB.
     """
-    if depart_at is None:
-        return datetime.now(WIB).hour
-    if depart_at.tzinfo is None:
-        depart_at = depart_at.replace(tzinfo=WIB)
-    return depart_at.astimezone(WIB).hour
+    return departure_time(depart_at).hour
+
+
+def trip_context(request: RouteRequest, graph: TransitGraph) -> TripContext:
+    """Konteks perjalanan dari permintaan: jam berangkat dan mode hujan/malam."""
+    depart = departure_time(request.depart_at)
+    return TripContext(
+        hour=depart.hour,
+        fare_config=FareConfig(),
+        rail_between=graph.rail_between,
+        minute=depart.minute,
+        rain=request.rain,
+        night=request.night,
+    )
 
 
 def _point_lon_lat(
@@ -226,11 +246,7 @@ async def route(
     """
     origin = Point(request.origin.lat, request.origin.lon)
     destination = Point(request.destination.lat, request.destination.lon)
-    trip = TripContext(
-        hour=departure_hour(request.depart_at),
-        fare_config=FareConfig(),
-        rail_between=graph.rail_between,
-    )
+    trip = trip_context(request, graph)
 
     itineraries = await plan_trip(graph, origin, destination, trip, access)
     return RouteResponse(

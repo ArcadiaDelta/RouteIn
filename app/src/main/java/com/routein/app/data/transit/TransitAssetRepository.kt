@@ -38,7 +38,7 @@ class TransitAssetRepository(context: Context) {
         try {
             val routes = db.rawQuery(
                 "SELECT id, shortCode, name, \"group\", subType, colorHex, startTerminus, endTerminus, " +
-                    "baseFareIdr, headwayMinutes FROM transit_routes",
+                    "baseFareIdr, headwayMinutes, operatingHours FROM transit_routes",
                 null,
             ).use { c ->
                 buildList {
@@ -59,10 +59,19 @@ class TransitAssetRepository(context: Context) {
                                 baseFareIdr = c.getInt(8),
                                 headwayMinutes = c.getDouble(9),
                                 mode = modes[id] ?: TransitNetwork.modeFromSubType(subType, group),
+                                operatingHours = c.getString(10).orEmpty(),
                             ),
                         )
                     }
                 }
+            }
+            // Mode hujan: simpul beratap dari pasangan transfer jalan kaki beratap.
+            val hubs = db.rawQuery(
+                "SELECT fromStopId, toStopId FROM graph_edges WHERE routeId IS NULL AND isCovered = 1",
+                null,
+            ).use { c ->
+                val pairs = buildList { while (c.moveToNext()) add(c.getString(0) to c.getString(1)) }
+                TransitNetwork.coveredHubs(pairs)
             }
             val stops = db.rawQuery(
                 "SELECT id, name, type, lat, lng, servingRouteIdsJson FROM stations_haltes",
@@ -78,6 +87,7 @@ class TransitAssetRepository(context: Context) {
                                 lat = c.getDouble(3),
                                 lng = c.getDouble(4),
                                 servingRouteIds = TransitNetwork.parseIdList(c.getString(5)),
+                                coveredHub = hubs[c.getString(0)],
                             ),
                         )
                     }

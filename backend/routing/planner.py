@@ -33,6 +33,7 @@ from backend.routing.weights import (
     cheapest_step,
     fastest_step,
     fewest_transfers_step,
+    is_edge_running,
     least_crowded_step,
 )
 
@@ -83,14 +84,21 @@ class RequestGraph:
 
     base: TransitGraph
     extra_edges_from: dict[str, list[Edge]]
+    trip: TripContext | None = None
 
     def has_stop(self, stop_id: str) -> bool:
         """True untuk halte asli maupun node virtual."""
         return stop_id in (ORIGIN_ID, DESTINATION_ID) or self.base.has_stop(stop_id)
 
     def outgoing(self, stop_id: str) -> list[Edge]:
-        """Edge dari graf dasar ditambah edge virtual dari halte ini."""
-        return self.base.outgoing(stop_id) + self.extra_edges_from.get(stop_id, [])
+        """Edge dari graf dasar ditambah edge virtual dari halte ini.
+
+        Mode malam: edge rute yang tidak beroperasi saat berangkat dibuang.
+        """
+        edges = self.base.outgoing(stop_id) + self.extra_edges_from.get(stop_id, [])
+        if self.trip is None or not self.trip.night:
+            return edges
+        return [edge for edge in edges if is_edge_running(edge, self.trip)]
 
 
 def candidate_stops(graph: TransitGraph, point: Point) -> list[Stop]:
@@ -155,6 +163,7 @@ def build_request_graph(
     graph: TransitGraph,
     origin_candidates: list[Candidate],
     destination_candidates: list[Candidate],
+    trip: TripContext | None = None,
 ) -> RequestGraph:
     """Hubungkan `__origin__` ke semua kandidat awal dan kandidat tujuan ke `__destination__`.
 
@@ -172,7 +181,7 @@ def build_request_graph(
                 candidate.stop.id, DESTINATION_ID, candidate.access, ACCESS_END
             )
         )
-    return RequestGraph(base=graph, extra_edges_from=extra)
+    return RequestGraph(base=graph, extra_edges_from=extra, trip=trip)
 
 
 def reroute_note(candidates: list[Candidate], chosen_stop_id: str) -> str | None:
@@ -237,7 +246,7 @@ async def plan_trip(
         return []
 
     request_graph = build_request_graph(
-        graph, origin_candidates, destination_candidates
+        graph, origin_candidates, destination_candidates, trip
     )
 
     results = []

@@ -31,7 +31,7 @@ class RealNetworkTest {
             val st = conn.createStatement()
             val routes = st.executeQuery(
                 "SELECT id, shortCode, name, \"group\", subType, colorHex, startTerminus, endTerminus, " +
-                    "baseFareIdr, headwayMinutes FROM transit_routes",
+                    "baseFareIdr, headwayMinutes, operatingHours FROM transit_routes",
             ).use { rs ->
                 buildList {
                     while (rs.next()) {
@@ -41,10 +41,17 @@ class RealNetworkTest {
                                 id, rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5),
                                 rs.getString(6), rs.getString(7), rs.getString(8), rs.getInt(9), rs.getDouble(10),
                                 modes[id] ?: TransitNetwork.modeFromSubType(rs.getString(5), rs.getString(4)),
+                                rs.getString(11).orEmpty(),
                             ),
                         )
                     }
                 }
+            }
+            val hubs = st.executeQuery(
+                "SELECT fromStopId, toStopId FROM graph_edges WHERE routeId IS NULL AND isCovered = 1",
+            ).use { rs ->
+                val pairs = buildList { while (rs.next()) add(rs.getString(1) to rs.getString(2)) }
+                TransitNetwork.coveredHubs(pairs)
             }
             val stops = st.executeQuery("SELECT id, name, type, lat, lng, servingRouteIdsJson FROM stations_haltes").use { rs ->
                 buildList {
@@ -53,6 +60,7 @@ class RealNetworkTest {
                             StopRow(
                                 rs.getString(1), rs.getString(2), rs.getString(3), rs.getDouble(4), rs.getDouble(5),
                                 TransitNetwork.parseIdList(rs.getString(6)),
+                                hubs[rs.getString(1)],
                             ),
                         )
                     }
@@ -98,6 +106,32 @@ class RealNetworkTest {
                     it.legs.zipWithNext().forEach { (a, b) -> assertEquals(a.toStop, b.fromStop) }
                     assertEquals(it.legs.count { leg -> leg.routeId != null } - 1, it.transfers)
                 }
+            }
+        }
+    }
+
+    @Test
+    fun rainAndNightDataLoaded() {
+        val covered = network.graph.stops.values.count { it.coveredHub != null }
+        assertTrue("halte beratap: $covered", covered in 40..61)
+        val windows = network.routes.values.count { ServiceWindow.parse(it.operatingHours) != null }
+        assertTrue("rute dengan jam operasi: $windows", windows > network.routes.size / 2)
+    }
+
+    @Test
+    fun nightModeUsesOnlyRunningRoutes() = runBlocking {
+        val engine = MultiModalDijkstraEngine(network.graph)
+        val (name, origin, destination) = SAMPLE_TRIPS[1] // Bekasi → Blok M
+        val itineraries = engine.plan(origin, destination, 23, HaversineAccessProvider(), minute = 30, night = true)
+        assertTrue("$name @23:30: tidak ada rute malam", itineraries.isNotEmpty())
+        val minute = 23 * 60 + 30
+        for (it in itineraries) {
+            for (leg in it.legs) {
+                val route = leg.routeId?.let { id -> network.routes.getValue(id) } ?: continue
+                assertTrue(
+                    "${route.id} (${route.operatingHours}) tutup pukul 23.30",
+                    Weights.isInWindow(ServiceWindow.parse(route.operatingHours), minute),
+                )
             }
         }
     }

@@ -19,6 +19,14 @@ import androidx.compose.ui.Modifier
 import com.routein.app.ui.alarm.SleepAlarmScreen
 import com.routein.app.ui.alarm.SleepAlarmViewModel
 import androidx.activity.compose.BackHandler
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.routein.app.nfc.NfcBalanceScreen
+import com.routein.app.nfc.NfcBalanceViewModel
 import com.routein.app.search.SearchEntry
 import com.routein.app.search.SearchEntryType
 import com.routein.app.ui.explore.ExploreMapScreen
@@ -56,6 +64,7 @@ class MainActivity : ComponentActivity() {
     private val pathfinderViewModel: PathfinderViewModel by viewModels()
     private val sleepAlarmViewModel: SleepAlarmViewModel by viewModels()
     private val exploreSearchViewModel: ExploreSearchViewModel by viewModels()
+    private val nfcViewModel: NfcBalanceViewModel by viewModels()
 
     /** Hasil pencarian Explore → asal/tujuan Pathfinder, lalu buka tab Pathfinder. */
     private fun routeWith(side: EndpointSide, entry: SearchEntry) {
@@ -88,8 +97,20 @@ class MainActivity : ComponentActivity() {
                 val pathfinderState by pathfinderViewModel.state.collectAsState()
                 val alarmStatus by sleepAlarmViewModel.status.collectAsState()
                 val searchState by exploreSearchViewModel.state.collectAsState()
+                val nfcState by nfcViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
+                // Saldo kartu terakhir tampil di pill NFC peta Explore.
+                LaunchedEffect(nfcState.lastReading) {
+                    nfcState.lastReading?.let { viewModel.setNfcCard(it.balanceIdr, it.type.displayName) }
+                }
+                // Mode hujan/malam (manual atau otomatis) ikut ke pencarian rute.
+                LaunchedEffect(uiState.smartModes.rainEnabled, uiState.smartModes.nightAmariEnabled) {
+                    pathfinderViewModel.setSmartModes(
+                        rain = uiState.smartModes.rainEnabled,
+                        night = uiState.smartModes.nightAmariEnabled,
+                    )
+                }
                 // Pesan favorit ("Disimpan ke favorit", dll.) sebagai snackbar.
                 LaunchedEffect(pathfinderState.message) {
                     val message = pathfinderState.message ?: return@LaunchedEffect
@@ -167,7 +188,7 @@ class MainActivity : ComponentActivity() {
                                 uiState = uiState,
                                 offlineMapFile = viewModel.getOfflineMapFile(),
                                 onSearchClick = { exploreSearchViewModel.open() },
-                                onNfcClick = { /* Handled in Phase 2 */ },
+                                onNfcClick = { nfcViewModel.open() },
                                 onScheduleClick = { /* Handled in Phase 2 */ },
                                 onRegionSelect = { viewModel.selectProvinceRegion(it) },
                                 onToggleSmartModeRain = { viewModel.toggleSmartModeRain(it) },
@@ -219,6 +240,41 @@ class MainActivity : ComponentActivity() {
                     )
                 } else if (searchState.selected != null && exploreVisible) {
                     BackHandler { exploreSearchViewModel.clearSelection() }
+                }
+
+                // Cek saldo kartu NFC (layar penuh). Mode pembaca aktif hanya selama layar ini
+                // terbuka dan aplikasi di depan.
+                if (nfcState.isOpen) {
+                    BackHandler { nfcViewModel.close() }
+                    val lifecycleOwner = LocalLifecycleOwner.current
+                    DisposableEffect(lifecycleOwner) {
+                        val activity = this@MainActivity
+                        val observer = LifecycleEventObserver { _, event ->
+                            when (event) {
+                                Lifecycle.Event.ON_RESUME -> {
+                                    nfcViewModel.refresh()
+                                    nfcViewModel.enableReader(activity)
+                                }
+                                Lifecycle.Event.ON_PAUSE -> nfcViewModel.disableReader(activity)
+                                else -> Unit
+                            }
+                        }
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            nfcViewModel.disableReader(activity)
+                        }
+                    }
+                    val selectedFare = pathfinderState.routes
+                        .firstOrNull { it.id == pathfinderState.selectedRouteId }
+                        ?.itinerary?.totalFareIdr
+                    NfcBalanceScreen(
+                        state = nfcState,
+                        routeFareIdr = selectedFare,
+                        onClose = nfcViewModel::close,
+                        onOpenSettings = { startActivity(Intent(Settings.ACTION_NFC_SETTINGS)) },
+                        onScanAgain = nfcViewModel::scanAgain,
+                    )
                 }
 
                 // Splash "adegan kota" saat aplikasi dibuka; tetap tampil sebagai layar memuat

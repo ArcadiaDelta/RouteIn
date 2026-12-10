@@ -30,10 +30,9 @@ from backend.routing.access import (
 from backend.routing.api import (
     RouteRequest,
     RouteResponse,
-    departure_hour,
     to_itinerary_out,
+    trip_context,
 )
-from backend.routing.fares import FareConfig
 from backend.routing.graph import TransitGraph, build_graph, load_network
 from backend.routing.planner import Point, plan_trip
 from backend.routing.weights import TripContext
@@ -102,9 +101,7 @@ class RouteSimulator:
     async def _find_routes(self, request: RouteRequest) -> RouteResponse:
         origin = Point(request.origin.lat, request.origin.lon)
         destination = Point(request.destination.lat, request.destination.lon)
-        trip = TripContext(
-            departure_hour(request.depart_at), FareConfig(), self.graph.rail_between
-        )
+        trip = trip_context(request, self.graph)
         if self.live:
             # Klien HTTP dibuat per permintaan karena tiap permintaan punya event
             # loop sendiri (asyncio.run). Cukup untuk alat demo.

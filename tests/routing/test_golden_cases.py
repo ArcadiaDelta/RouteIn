@@ -28,5 +28,7 @@ def test_every_case_covers_all_categories_once() -> None:
     assert content["cases"]
     for case in content["cases"]:
         badges = [b for it in case["expected_itineraries"] for b in it["badges"]]
+        if case["night"] and not badges:
+            continue  # mode malam: semua rute di sekitar sudah tutup → memang kosong
         assert sorted(badges) == sorted(BADGE_ORDER), case["id"]
         assert case["origin_access"] and case["destination_access"], case["id"]

@@ -91,6 +91,17 @@ LINES: list[tuple[str, str, float, list[str]]] = [
     ),
 ]  # fmt: skip
 
+# Simpul beratap (mode hujan): transfer jalan kaki di simpul yang sama tidak kena
+# penalti hujan. Sudirman ↔ Halte Dukuh Atas terhubung skybridge.
+COVERED_HUBS = {"SUD": "Dukuh Atas", "TJ-DKA": "Dukuh Atas"}
+
+# Jam operasi (mode malam). TJ-1 dianggap layanan 24 jam (AMARI).
+OPERATING_HOURS = {
+    "KRL-BOGOR": "05:00-22:00",
+    "KRL-CIKARANG": "05:00-21:30",
+    "TJ-1": "00:00-23:59",
+}
+
 FACTOR_AND_SPEED = {
     "krl": (KRL_TRACK_FACTOR, KRL_AVG_SPEED_KMH),
     "brt": (BRT_ROAD_FACTOR, BRT_AVG_SPEED_KMH),
@@ -120,6 +131,7 @@ def _segments_for_line(
                     "distance_km": round(distance, 3),
                     "travel_min": round(distance / speed * MINUTES_PER_HOUR, 2),
                     "headway_min": headway_min,
+                    "operating_hours": OPERATING_HOURS[line_id],
                 }
             )
     return segments
@@ -128,10 +140,12 @@ def _segments_for_line(
 def build_fixture() -> dict:
     """Susun isi fixture dalam format sementara pipeline (stops + route_segments)."""
     coords = {stop_id: (lat, lon) for stop_id, _, lat, lon, _ in STOPS}
-    stops = [
-        {"id": stop_id, "name": name, "lat": lat, "lon": lon, "modes": [mode]}
-        for stop_id, name, lat, lon, mode in STOPS
-    ]
+    stops = []
+    for stop_id, name, lat, lon, mode in STOPS:
+        stop = {"id": stop_id, "name": name, "lat": lat, "lon": lon, "modes": [mode]}
+        if stop_id in COVERED_HUBS:
+            stop["covered_hub"] = COVERED_HUBS[stop_id]
+        stops.append(stop)
     segments = []
     for line_id, mode, headway, stop_ids in LINES:
         segments += _segments_for_line(line_id, mode, headway, stop_ids, coords)

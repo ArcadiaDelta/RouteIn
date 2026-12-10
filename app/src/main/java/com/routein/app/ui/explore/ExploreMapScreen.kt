@@ -371,8 +371,14 @@ fun ExploreMapScreen(
                                 .background(SurfaceChip)
                         )
 
-                        SmartModeRow("🌧️", "Rain", uiState.smartModes.rainEnabled, Color(0xFF0EA5E9), onToggleSmartModeRain)
-                        SmartModeRow("🌙", "Night", uiState.smartModes.nightAmariEnabled, Color(0xFF6366F1), onToggleSmartModeNight)
+                        SmartModeRow(
+                            "🌧️", "Rain", uiState.smartModes.rainEnabled, Color(0xFF0EA5E9), onToggleSmartModeRain,
+                            auto = uiState.smartModes.rainAutoDetected,
+                        )
+                        SmartModeRow(
+                            "🌙", "Night", uiState.smartModes.nightAmariEnabled, Color(0xFF6366F1), onToggleSmartModeNight,
+                            auto = uiState.smartModes.nightAutoDetected,
+                        )
                         SmartModeRow("📵", "Offline", uiState.smartModes.offlineModeEnabled, Color(0xFFF59E0B), onToggleSmartModeOffline)
                     }
                 }
@@ -577,7 +583,9 @@ private fun SmartModeRow(
     label: String,
     checked: Boolean,
     activeColor: Color,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    /** Deteksi otomatis sedang menyarankan mode ini (hujan terdeteksi / jam malam). */
+    auto: Boolean = false,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -590,6 +598,10 @@ private fun SmartModeRow(
             Text(emoji, fontSize = 12.sp)
             Spacer(modifier = Modifier.width(3.dp))
             Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = TextPrimary)
+            if (auto) {
+                Spacer(modifier = Modifier.width(3.dp))
+                Text("auto", fontSize = 8.5.sp, fontWeight = FontWeight.Bold, color = activeColor)
+            }
         }
 
         // Custom Mini Toggle Switch (30dp x 17dp)
