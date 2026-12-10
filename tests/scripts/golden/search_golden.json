@@ -1,0 +1,232 @@
+{
+ "limit": 10,
+ "cases": [
+  {
+   "query": "Stasun Mangarai",
+   "expected_ids": [
+    "KRL-MANGGARAI",
+    "LRTJ-MANGGARAI",
+    "LRTJ-S",
+    "KRL-A",
+    "6M",
+    "4B",
+    "JAK.86",
+    "B00509P",
+    "B00519P",
+    "B08301P"
+   ]
+  },
+  {
+   "query": "manggarai",
+   "expected_ids": [
+    "KRL-MANGGARAI",
+    "LRTJ-MANGGARAI",
+    "B06543P",
+    "6M",
+    "4B",
+    "B08301P",
+    "B08302P",
+    "B06544P",
+    "LRTJ-S",
+    "KRL-A"
+   ]
+  },
+  {
+   "query": "tanah abng",
+   "expected_ids": [
+    "KRL-TANAH-ABANG",
+    "5F",
+    "5M",
+    "8C",
+    "KRL-R",
+    "9D",
+    "1R",
+    "JAK.08",
+    "JAK.07",
+    "JAK.13"
+   ]
+  },
+  {
+   "query": "bundaran hi",
+   "expected_ids": [
+    "MRT-BUNDARAN-HI-BANK-JAKARTA",
+    "G00031",
+    "MRT-M"
+   ]
+  },
+  {
+   "query": "dukuh atas",
+   "expected_ids": [
+    "G00021",
+    "MRT-DUKUH-ATAS-BNI",
+    "LRT-DUKUH-ATAS-BANK-SYARIAH-INDONESIA",
+    "B00326P",
+    "B07256P",
+    "B25",
+    "LRT-BK",
+    "LRT-CB",
+    "1B",
+    "G00743"
+   ]
+  },
+  {
+   "query": "blok m",
+   "expected_ids": [
+    "P00017",
+    "MRT-BLOK-M-BCA",
+    "1W",
+    "JAK.31",
+    "SH2",
+    "7Q",
+    "1",
+    "JAK.102",
+    "6U",
+    "G00727"
+   ]
+  },
+  {
+   "query": "monas",
+   "expected_ids": [
+    "BW2",
+    "B02475P",
+    "B02476P",
+    "B02477P"
+   ]
+  },
+  {
+   "query": "sudirman",
+   "expected_ids": [
+    "KRL-SUDIRMAN",
+    "B05502P",
+    "B00105P",
+    "B00278P",
+    "B00378P",
+    "B01835P",
+    "B01836P",
+    "B01837P",
+    "B03305P",
+    "B05685P"
+   ]
+  },
+  {
+   "query": "koridor 1",
+   "expected_ids": [
+    "1",
+    "1W",
+    "1T",
+    "1K",
+    "13",
+    "14",
+    "11Q",
+    "1M",
+    "14A",
+    "1A"
+   ]
+  },
+  {
+   "query": "K13",
+   "expected_ids": [
+    "13",
+    "13E",
+    "13B"
+   ]
+  },
+  {
+   "query": "JAK.01",
+   "expected_ids": [
+    "JAK.01"
+   ]
+  },
+  {
+   "query": "mrt",
+   "expected_ids": [
+    "MRT-ASEAN-HEADQUARTERS",
+    "MRT-BENDUNGAN-HILIR",
+    "MRT-BLOK-A-VISA",
+    "MRT-BLOK-M-BCA",
+    "MRT-BUNDARAN-HI-BANK-JAKARTA",
+    "MRT-CIPETE-RAYA-TUKU",
+    "MRT-DUKUH-ATAS-BNI",
+    "MRT-FATMAWATI-INDOMARET",
+    "MRT-HAJI-NAWI",
+    "MRT-ISTORA-MANDIRI"
+   ]
+  },
+  {
+   "query": "lebak bulus",
+   "expected_ids": [
+    "G00359",
+    "MRT-LEBAK-BULUS-BANK-SYARIAH-INDONESIA",
+    "JAK.03",
+    "JAK.49",
+    "8",
+    "JAK.45",
+    "B08051P",
+    "B02129P",
+    "JAK.102",
+    "JAK.32"
+   ]
+  },
+  {
+   "query": "harmoni",
+   "expected_ids": [
+    "G00046",
+    "G00049",
+    "B00380P"
+   ]
+  },
+  {
+   "query": "kampung rambutan",
+   "expected_ids": [
+    "LRT-KAMPUNG-RAMBUTAN",
+    "G00311",
+    "7B",
+    "7F",
+    "7",
+    "7A",
+    "JAK.72",
+    "JAK.71",
+    "JAK.06",
+    "7E"
+   ]
+  },
+  {
+   "query": "bogor",
+   "expected_ids": [
+    "KRL-BOGOR",
+    "P11",
+    "KRL-B",
+    "B00019P",
+    "B07657P",
+    "B07658P",
+    "B07655P",
+    "G00314",
+    "B06571P",
+    "B01122P"
+   ]
+  },
+  {
+   "query": "senayan",
+   "expected_ids": [
+    "B04673P",
+    "MRT-SENAYAN-MASTERCARD",
+    "G00013",
+    "B04674P",
+    "D32",
+    "4C",
+    "3F",
+    "9C",
+    "6V",
+    "1F"
+   ]
+  },
+  {
+   "query": "halte",
+   "expected_ids": []
+  },
+  {
+   "query": "xyzzy",
+   "expected_ids": []
+  }
+ ]
+}

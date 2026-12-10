@@ -18,7 +18,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import com.routein.app.ui.alarm.SleepAlarmScreen
 import com.routein.app.ui.alarm.SleepAlarmViewModel
+import androidx.activity.compose.BackHandler
+import com.routein.app.search.SearchEntry
+import com.routein.app.search.SearchEntryType
 import com.routein.app.ui.explore.ExploreMapScreen
+import com.routein.app.ui.explore.ExploreSearchScreen
+import com.routein.app.ui.explore.ExploreSearchViewModel
+import com.routein.app.ui.pathfinder.EndpointSide
+import com.routein.app.ui.pathfinder.formatRupiah
+import com.routein.app.ui.state.GeoPoint
+import com.routein.app.ui.state.PlaceType
+import com.routein.app.ui.state.RouteEndpoint
+import kotlin.math.roundToInt
 import com.routein.app.ui.navigation.BottomNavBar
 import com.routein.app.ui.pathfinder.PathfinderScreen
 import com.routein.app.ui.pathfinder.PathfinderViewModel
@@ -44,6 +55,29 @@ class MainActivity : ComponentActivity() {
     // Dibuat saat aplikasi dibuka supaya data transit sudah dimuat sebelum tab Pathfinder dibuka.
     private val pathfinderViewModel: PathfinderViewModel by viewModels()
     private val sleepAlarmViewModel: SleepAlarmViewModel by viewModels()
+    private val exploreSearchViewModel: ExploreSearchViewModel by viewModels()
+
+    /** Hasil pencarian Explore → asal/tujuan Pathfinder, lalu buka tab Pathfinder. */
+    private fun routeWith(side: EndpointSide, entry: SearchEntry) {
+        val lat = entry.lat ?: return
+        val lon = entry.lon ?: return
+        val endpoint = RouteEndpoint(
+            id = entry.stopIds.firstOrNull() ?: entry.id,
+            name = entry.name,
+            coords = GeoPoint(lat, lon),
+            type = if (entry.type == SearchEntryType.TRAIN_STATION) PlaceType.TRAIN_STATION else PlaceType.BUS_STOP,
+        )
+        pathfinderViewModel.setEndpoint(side, endpoint)
+        viewModel.selectTab(MainTab.PATHFINDER)
+    }
+
+    /** Info singkat jalur dari data rute: tarif dan perkiraan selang kedatangan. */
+    private fun lineDetail(entry: SearchEntry): String? {
+        if (entry.type != SearchEntryType.LINE) return null
+        val route = entry.routeIds.firstNotNullOfOrNull { pathfinderViewModel.network?.routes?.get(it) } ?: return null
+        val headway = route.headwayMinutes.roundToInt()
+        return if (headway > 0) "${formatRupiah(route.baseFareIdr)} · tiap ±$headway mnt" else formatRupiah(route.baseFareIdr)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -53,6 +87,7 @@ class MainActivity : ComponentActivity() {
                 val uiState by viewModel.uiState.collectAsState()
                 val pathfinderState by pathfinderViewModel.state.collectAsState()
                 val alarmStatus by sleepAlarmViewModel.status.collectAsState()
+                val searchState by exploreSearchViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 // Pesan favorit ("Disimpan ke favorit", dll.) sebagai snackbar.
@@ -131,7 +166,7 @@ class MainActivity : ComponentActivity() {
                             } else ExploreMapScreen(
                                 uiState = uiState,
                                 offlineMapFile = viewModel.getOfflineMapFile(),
-                                onSearchClick = { /* Handled in Phase 2 */ },
+                                onSearchClick = { exploreSearchViewModel.open() },
                                 onNfcClick = { /* Handled in Phase 2 */ },
                                 onScheduleClick = { /* Handled in Phase 2 */ },
                                 onRegionSelect = { viewModel.selectProvinceRegion(it) },
@@ -140,7 +175,14 @@ class MainActivity : ComponentActivity() {
                                 onToggleSmartModeOffline = { viewModel.toggleSmartModeOffline(it) },
                                 onToggleGroup = { viewModel.toggleTransportGroup(it) },
                                 onResetFocus = { viewModel.resetFocusedRoute() },
-                                onNavigateToSettings = { viewModel.selectTab(MainTab.SETTINGS) }
+                                onNavigateToSettings = { viewModel.selectTab(MainTab.SETTINGS) },
+                                searchSelection = searchState.selected,
+                                selectionLines = searchState.selected?.let(exploreSearchViewModel::servingLines).orEmpty(),
+                                selectionDetail = searchState.selected?.let(::lineDetail),
+                                mapFocus = exploreSearchViewModel.mapFocus(searchState.selected),
+                                onClearSelection = { exploreSearchViewModel.clearSelection() },
+                                onRouteFrom = { routeWith(EndpointSide.ORIGIN, it) },
+                                onRouteTo = { routeWith(EndpointSide.DESTINATION, it) },
                             )
                             MainTab.PATHFINDER -> PathfinderScreen(
                                 viewModel = pathfinderViewModel,
@@ -161,6 +203,22 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                     }
+                }
+
+                // Pencarian Explore menutupi seluruh layar (termasuk bar bawah).
+                val exploreVisible = uiState.activeTab == MainTab.EXPLORE && !pathfinderState.isRouteViewActive
+                if (searchState.isOpen && exploreVisible) {
+                    BackHandler { exploreSearchViewModel.close() }
+                    ExploreSearchScreen(
+                        state = searchState,
+                        servingLines = exploreSearchViewModel::servingLines,
+                        onQuery = exploreSearchViewModel::updateQuery,
+                        onFilter = exploreSearchViewModel::setFilter,
+                        onSelect = exploreSearchViewModel::select,
+                        onClose = exploreSearchViewModel::close,
+                    )
+                } else if (searchState.selected != null && exploreVisible) {
+                    BackHandler { exploreSearchViewModel.clearSelection() }
                 }
 
                 // Splash "adegan kota" saat aplikasi dibuka; tetap tampil sebagai layar memuat

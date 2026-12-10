@@ -179,6 +179,26 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
         maybeSearch()
     }
 
+    /**
+     * Isi asal/tujuan dari luar Pathfinder (mis. hasil pencarian di Explore).
+     * Bila sisi lainnya masih kosong, pemilihnya langsung dibuka.
+     */
+    fun setEndpoint(side: EndpointSide, endpoint: RouteEndpoint) {
+        _state.update {
+            val updated = when (side) {
+                EndpointSide.ORIGIN -> it.copy(origin = endpoint)
+                EndpointSide.DESTINATION -> it.copy(destination = endpoint)
+            }
+            val missing = when {
+                updated.origin == null -> EndpointSide.ORIGIN
+                updated.destination == null -> EndpointSide.DESTINATION
+                else -> null
+            }
+            updated.copy(editing = missing, query = "", suggestions = emptyList(), isRouteViewActive = false)
+        }
+        maybeSearch()
+    }
+
     fun swap() {
         _state.update { it.copy(origin = it.destination, destination = it.origin) }
         maybeSearch()

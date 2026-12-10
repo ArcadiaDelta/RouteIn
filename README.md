@@ -24,7 +24,7 @@ Semua perhitungan rute berjalan di HP dari data yang dibundel di aplikasi, jadi 
 | **Peta Explore** | ✅ | MapLibre dengan peta online (OpenFreeMap) atau offline (PMTiles) dan garis paralel untuk rute yang berimpitan. |
 | **Tema** | ✅ | Terang, gelap, atau ikut sistem. Splash beranimasi saat aplikasi dibuka. |
 | Filter moda di peta | 🚧 | Tombol Kereta/Bus/Van baru mengubah warna. |
-| Pencarian tahan salah ketik | 🚧 | `search_index.json` sudah ada, belum dipakai di layar Explore. |
+| **Pencarian Explore** | ✅ | Cari stasiun, halte, dan jalur langsung di HP, tahan salah ketik ("stasun mangarai" tetap ketemu Manggarai). Hasil bisa disaring per jenis. Memilih tempat menandainya di peta dan membuka tombol *Rute dari/ke sini*. Memilih jalur menyorot garisnya di peta dan menampilkan tarif serta selang kedatangan. |
 | Mode Hujan / Malam | 🚧 | Saklarnya ada, belum memengaruhi rute. |
 | Lalu lintas langsung (OSRM, TomTom) | 🚧 | Sudah ada di mesin Python, belum dipanggil dari aplikasi. |
 | NFC cek saldo, jadwal kereta, wilayah Yogyakarta | 🚧 | Masih tombol placeholder. |
@@ -38,7 +38,7 @@ Data jaringan ada di [`app/src/main/assets/transit/`](app/src/main/assets/transi
 | `routein_transit.db` | SQLite berisi 448 trayek, 7.997 halte/stasiun (144 di antaranya stasiun kereta), dan 92.470 sisi graf |
 | `transit_routes.geojson` | Moda dan bentuk garis tiap trayek, dipakai untuk menggambar rute di peta |
 | `transit_stops.geojson` | Titik halte dan stasiun |
-| `search_index.json` | Indeks nama halte untuk pencarian |
+| `search_index.json` | Indeks nama stasiun, halte, dan jalur untuk pencarian Explore |
 
 Rincian trayek: 30 lintas KRL, MRT Jakarta, LRT Jakarta, LRT Jabodebek, 58 koridor BRT Transjakarta, 167 Mikrotrans, 102 angkutan integrasi, 36 Transjabodetabek, 25 Royaltrans, dan lain-lain.
 
@@ -106,7 +106,8 @@ APK-nya ada di `app/build/outputs/apk/debug/app-debug.apk`.
 Isi tes ini:
 - **`GoldenCasesTest`**: 31 kasus golden, mencakup kandidat halte, perkiraan jam sibuk, 4 kategori rute, dan tarif.
 - **`RealNetworkTest`**: rute di data asli dibandingkan dengan keluaran Python, lewat variabel lingkungan `ROUTEIN_PY_EXPECTED`.
-- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**.
+- **`PlaceSearchTest`**: urutan hasil pencarian harus sama persis dengan acuan Python di [`tests/scripts/golden/search_golden.json`](tests/scripts/golden/search_golden.json).
+- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**, **`LineBoundsTest`**.
 
 ### Mencoba Sleep Alarm di emulator
 
@@ -135,12 +136,14 @@ python -m venv .venv
 
 | Perintah | Fungsi |
 |---|---|
-| `.venv\Scripts\python -m pytest` | Semua tes Python (252 tes) |
+| `.venv\Scripts\python -m pytest` | Semua tes Python (253 tes) |
 | `.venv\Scripts\python -m scripts.build_transit_assets --download` | Unduh GTFS + data OSM lalu bangun ulang aset transit |
 | `.venv\Scripts\python -m tools.simulator.server` | Simulator peta dan rute di browser, buka http://127.0.0.1:8765 |
 | `.venv\Scripts\python -m tools.simulator.server --live` | Simulator dengan akses lewat OSRM dan lalu lintas langsung |
 
 Golden case dibuat ulang dengan [`tests/routing/golden/make_golden_cases.py`](tests/routing/golden/make_golden_cases.py). Setelah golden case berubah, jalankan tes Python **dan** tes Kotlin supaya kedua mesin tetap sama.
+
+Hal yang sama berlaku untuk pencarian. Kalau aturan pencarian atau `search_index.json` berubah, buat ulang golden-nya dengan `.venv\Scripts\python -m tests.scripts.golden.make_search_golden`.
 
 ## Teknologi
 

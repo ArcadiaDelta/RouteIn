@@ -15,7 +15,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CreditCard
+import androidx.compose.material.icons.filled.NearMe
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
@@ -33,6 +36,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.routein.app.search.SearchEntry
+import com.routein.app.search.SearchEntryType
 import com.routein.app.ui.state.*
 import com.routein.app.ui.theme.*
 import java.io.File
@@ -53,7 +58,14 @@ fun ExploreMapScreen(
     onToggleGroup: (TransportGroup) -> Unit,
     onResetFocus: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchSelection: SearchEntry? = null,
+    selectionLines: List<SearchEntry> = emptyList(),
+    selectionDetail: String? = null,
+    mapFocus: MapFocus? = null,
+    onClearSelection: () -> Unit = {},
+    onRouteFrom: (SearchEntry) -> Unit = {},
+    onRouteTo: (SearchEntry) -> Unit = {},
 ) {
     val isIsolateBarVisible = uiState.focusedRoute != null
     val smartModesTopPosition by animateDpAsState(
@@ -132,6 +144,8 @@ fun ExploreMapScreen(
                     isOfflineMode = uiState.smartModes.offlineModeEnabled,
                     offlineMapFile = offlineMapFile,
                     parallelRibbonSpacingDp = uiState.parallelRibbonSpacingDp,
+                    focus = mapFocus,
+                    bottomInsetDp = if (searchSelection != null) 190f else 0f,
                     onCameraMove = { bearing -> cameraBearing = bearing },
                     onMapReady = { _, resetAction -> resetBearingAction = resetAction }
                 )
@@ -175,13 +189,32 @@ fun ExploreMapScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Search lines, stations, bus stops...",
+                                text = searchSelection?.name ?: "Cari stasiun, halte, atau jalur",
                                 fontSize = 13.5.sp,
-                                color = TextSoft,
+                                fontWeight = if (searchSelection != null) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (searchSelection != null) TextPrimary else TextSoft,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
                             )
 
-                            if (uiState.focusedRoute != null) {
+                            if (searchSelection != null) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onClearSelection() }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Hapus pilihan",
+                                        tint = TextSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(4.dp))
+                            } else if (uiState.focusedRoute != null) {
                                 Text(
                                     text = "Reset",
                                     fontSize = 11.sp,
@@ -428,6 +461,16 @@ fun ExploreMapScreen(
                         }
                     }
 
+                    if (searchSelection != null) {
+                        SearchSelectionCard(
+                            entry = searchSelection,
+                            lines = selectionLines,
+                            detail = selectionDetail,
+                            onClose = onClearSelection,
+                            onRouteFrom = { onRouteFrom(searchSelection) },
+                            onRouteTo = { onRouteTo(searchSelection) },
+                        )
+                    } else
                     // Solid Commuter Network Sheet
                     Box(
                         modifier = Modifier
@@ -615,5 +658,92 @@ private fun CategoryCard(
             Spacer(modifier = Modifier.height(4.dp))
             Text(sub, fontSize = 10.sp, color = TextSoft)
         }
+    }
+}
+
+/** Kartu hasil pencarian terpilih, menggantikan lembar "Commuter Network" sementara. */
+@Composable
+private fun SearchSelectionCard(
+    entry: SearchEntry,
+    lines: List<SearchEntry>,
+    detail: String?,
+    onClose: () -> Unit,
+    onRouteFrom: () -> Unit,
+    onRouteTo: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .background(SurfaceSheet)
+            .border(1.dp, SurfaceChip, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+            .padding(start = 16.dp, end = 12.dp, top = 16.dp, bottom = 18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            EntryIcon(entry, size = 44)
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = entry.name,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = TextPrimary,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = entrySubtitle(entry, lines.size), fontSize = 12.sp, color = TextSecondary)
+                if (detail != null) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(text = detail, fontSize = 12.sp, color = AccentSuccess, maxLines = 2)
+                }
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .clickable { onClose() }
+            ) {
+                Icon(Icons.Default.Close, contentDescription = "Tutup", tint = TextSecondary, modifier = Modifier.size(20.dp))
+            }
+        }
+        if (lines.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            Text("Dilewati", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = TextSecondary)
+            Spacer(modifier = Modifier.height(6.dp))
+            LineChips(lines, max = 8)
+        }
+        if (entry.type != SearchEntryType.LINE) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(end = 4.dp)) {
+                SelectionButton("Rute dari sini", Icons.Default.NearMe, filled = false, onClick = onRouteFrom, modifier = Modifier.weight(1f))
+                SelectionButton("Rute ke sini", Icons.Default.Place, filled = true, onClick = onRouteTo, modifier = Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectionButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    filled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+        modifier = modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .background(if (filled) AccentPrimary else SurfaceCard)
+            .border(1.dp, if (filled) AccentPrimary else BorderStrong, CircleShape)
+            .clickable(onClick = onClick)
+    ) {
+        Icon(icon, contentDescription = null, tint = if (filled) Color.White else AccentPrimary, modifier = Modifier.size(16.dp))
+        Spacer(modifier = Modifier.width(6.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (filled) Color.White else TextPrimary)
     }
 }
