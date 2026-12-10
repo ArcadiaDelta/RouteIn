@@ -332,8 +332,22 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
     fun setSmartModes(rain: Boolean, night: Boolean) {
         val current = _state.value
         if (current.rainMode == rain && current.nightMode == night) return
+        val change = smartModeChangeText(current.rainMode, current.nightMode, rain, night)
         _state.update { it.copy(rainMode = rain, nightMode = night) }
-        if (current.routes.isNotEmpty() || current.searchedOnce) maybeSearch()
+        if (current.origin != null && current.destination != null && (current.routes.isNotEmpty() || current.searchedOnce)) {
+            // Beri tahu apakah rute benar-benar berubah setelah dihitung ulang.
+            pendingModeChange = change to routeSignature(current.routes)
+            maybeSearch()
+        } else {
+            _state.update { it.copy(message = "$change Berlaku saat mencari rute di Pathfinder.") }
+        }
+    }
+
+    /** (teks perubahan mode, tanda rute sebelum dihitung ulang). */
+    private var pendingModeChange: Pair<String, List<String>>? = null
+
+    private fun routeSignature(routes: List<RouteCard>): List<String> = routes.map { card ->
+        card.itinerary.legs.joinToString(">") { "${it.mode}:${it.routeId}:${it.fromStop}:${it.toStop}" }
     }
 
     private fun maybeSearch() {
@@ -379,10 +393,25 @@ class PathfinderViewModel(application: Application) : AndroidViewModel(applicati
                     searchedNight = current.nightMode,
                 )
             }
+            pendingModeChange?.let { (change, before) ->
+                pendingModeChange = null
+                val result = if (routeSignature(cards) == before) {
+                    "Rute tetap sama (sudah pilihan terbaik untuk mode ini)."
+                } else {
+                    "Rute diperbarui."
+                }
+                _state.update { it.copy(message = "$change $result") }
+            }
         }
     }
 
     companion object {
         const val MAX_SUGGESTIONS = 8
+
+        /** Kalimat singkat mode apa yang baru dinyalakan/dimatikan. */
+        fun smartModeChangeText(oldRain: Boolean, oldNight: Boolean, rain: Boolean, night: Boolean): String = buildList {
+            if (oldRain != rain) add(if (rain) "🌧️ Mode hujan aktif: jalan kaki terbuka > 150 m dihindari." else "Mode hujan mati.")
+            if (oldNight != night) add(if (night) "🌙 Mode malam aktif: hanya layanan yang masih beroperasi." else "Mode malam mati.")
+        }.joinToString(" ")
     }
 }
