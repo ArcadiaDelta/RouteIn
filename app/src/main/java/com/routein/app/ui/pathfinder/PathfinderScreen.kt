@@ -101,6 +101,9 @@ fun PathfinderScreen(
     modifier: Modifier = Modifier,
     viewModel: PathfinderViewModel = viewModel(),
     onOpenRoute: (String) -> Unit = viewModel::openRoute,
+    /** Saklar mode hujan/malam (disimpan di MainViewModel, sama dengan saklar di peta). */
+    onToggleRain: (Boolean) -> Unit = {},
+    onToggleNight: (Boolean) -> Unit = {},
 ) {
     val state by viewModel.state.collectAsState()
 
@@ -135,6 +138,12 @@ fun PathfinderScreen(
                     onNow = viewModel::setDepartNow,
                     onPickTime = viewModel::setTime,
                 )
+            }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Chip("🌧️ Mode hujan", active = state.rainMode) { onToggleRain(!state.rainMode) }
+                    Chip("🌙 Mode malam", active = state.nightMode) { onToggleNight(!state.nightMode) }
+                }
             }
             // Jalan pintas favorit hanya saat belum ada asal & tujuan, supaya hasil rute
             // tidak terdorong ke bawah setelah pencarian.

@@ -221,6 +221,8 @@ class MainActivity : ComponentActivity() {
                                     pathfinderViewModel.openRoute(routeId)
                                     viewModel.selectTab(MainTab.EXPLORE)
                                 },
+                                onToggleRain = { viewModel.toggleSmartModeRain(it) },
+                                onToggleNight = { viewModel.toggleSmartModeNight(it) },
                             )
                             MainTab.SLEEP_ALARM -> SleepAlarmScreen(viewModel = sleepAlarmViewModel)
                             MainTab.SETTINGS -> SettingsScreen(
