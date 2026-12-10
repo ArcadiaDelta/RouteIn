@@ -38,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -88,6 +89,9 @@ fun ActiveRouteScreen(
     onFavorite: () -> Unit,
     /** Pasang Sleep Alarm ke halte turun terakhir rute terpilih (id halte). */
     onSleepAlarm: (String) -> Unit = {},
+    /** Saklar mode hujan/malam (sama dengan saklar di peta Explore & Pathfinder). */
+    onToggleRain: (Boolean) -> Unit = {},
+    onToggleNight: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
@@ -112,14 +116,24 @@ fun ActiveRouteScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        TopEndpointCard(
-            state = state,
-            onBack = onBack,
-            onEdit = onEdit,
-            onSwap = onSwap,
-            onFavorite = onFavorite,
+        androidx.compose.foundation.layout.Column(
             modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(10.dp),
-        )
+        ) {
+            TopEndpointCard(
+                state = state,
+                onBack = onBack,
+                onEdit = onEdit,
+                onSwap = onSwap,
+                onFavorite = onFavorite,
+            )
+            androidx.compose.foundation.layout.Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+            ) {
+                ModeChip("🌧️ Hujan", state.rainMode) { onToggleRain(!state.rainMode) }
+                ModeChip("🌙 Malam", state.nightMode) { onToggleNight(!state.nightMode) }
+            }
+        }
 
         BottomRouteCard(
             state = state,
@@ -346,4 +360,22 @@ private fun badgeShort(badge: String) = when (badge) {
     Dedupe.FEWEST_TRANSFERS -> "Sedikit transit"
     Dedupe.LEAST_CROWDED -> "Lengang"
     else -> badge
+}
+
+
+/** Saklar kecil mode hujan/malam di atas peta rute. */
+@Composable
+private fun ModeChip(text: String, active: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.Text(
+        text,
+        color = if (active) androidx.compose.ui.graphics.Color.White else com.routein.app.ui.theme.TextPrimary,
+        fontSize = 13.sp,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+        modifier = Modifier
+            .shadow(3.dp, androidx.compose.foundation.shape.CircleShape)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(if (active) com.routein.app.ui.theme.AccentPrimary else com.routein.app.ui.theme.SurfaceCard)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 7.dp),
+    )
 }

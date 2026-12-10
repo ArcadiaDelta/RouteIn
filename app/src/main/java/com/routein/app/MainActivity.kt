@@ -168,6 +168,8 @@ class MainActivity : ComponentActivity() {
                                     routeInfo = { id -> pathfinderViewModel.network?.routes?.get(id) },
                                     isOfflineMode = uiState.smartModes.offlineModeEnabled,
                                     offlineMapFile = viewModel.getOfflineMapFile(),
+                                    onToggleRain = { viewModel.toggleSmartModeRain(it) },
+                                    onToggleNight = { viewModel.toggleSmartModeNight(it) },
                                     onBack = { pathfinderViewModel.closeRouteView() },
                                     onEdit = { side ->
                                         viewModel.selectTab(MainTab.PATHFINDER)
