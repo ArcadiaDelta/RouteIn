@@ -110,6 +110,51 @@ class TransitAssetRepository(context: Context) {
         }
     }
 
+    /** Jadwal keberangkatan kereta (tabel `train_schedules`) + keterangan sumbernya. */
+    suspend fun trainSchedules(): TrainScheduleData {
+        cachedSchedules?.let { return it }
+        return mutex.withLock {
+            cachedSchedules ?: withContext(Dispatchers.IO) { loadSchedules() }.also { cachedSchedules = it }
+        }
+    }
+
+    private fun loadSchedules(): TrainScheduleData {
+        val db = SQLiteDatabase.openDatabase(databaseFile().path, null, SQLiteDatabase.OPEN_READONLY)
+        try {
+            val departures = db.rawQuery(
+                "SELECT trainNo, lineId, lineName, colorHex, stationId, stationName, destination, " +
+                    "departureTime, isLastTrain FROM train_schedules ORDER BY id",
+                null,
+            ).use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            TrainDeparture(
+                                trainNo = c.getString(0),
+                                lineId = c.getString(1),
+                                lineName = c.getString(2),
+                                colorHex = c.getString(3),
+                                stationId = c.getString(4),
+                                stationName = c.getString(5),
+                                destination = c.getString(6),
+                                time = c.getString(7),
+                                isLastTrain = c.getInt(8) == 1,
+                            ),
+                        )
+                    }
+                }
+            }
+            val source = runCatching {
+                db.rawQuery("SELECT attribution, snapshotDate FROM data_sources LIMIT 1", null).use { c ->
+                    if (c.moveToFirst()) ScheduleSource(c.getString(0), c.getString(1)) else null
+                }
+            }.getOrNull()
+            return TrainScheduleData(departures, source)
+        } finally {
+            db.close()
+        }
+    }
+
     private fun databaseFile(): File {
         // lastUpdateTime berubah setiap kali APK dipasang ulang, jadi aset baru selalu terpakai.
         val installedAt = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
@@ -128,6 +173,7 @@ class TransitAssetRepository(context: Context) {
         // Satu salinan untuk seluruh aplikasi (Pathfinder, Sleep Alarm): graf dibangun sekali.
         private val mutex = Mutex()
         @Volatile private var cached: TransitNetwork? = null
+        @Volatile private var cachedSchedules: TrainScheduleData? = null
 
         const val TRANSIT_DB = "transit/routein_transit.db"
         const val ROUTES_GEOJSON = "transit/transit_routes.geojson"

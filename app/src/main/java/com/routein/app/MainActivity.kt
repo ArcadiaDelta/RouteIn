@@ -27,6 +27,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.routein.app.nfc.NfcBalanceScreen
 import com.routein.app.nfc.NfcBalanceViewModel
+import com.routein.app.ui.schedule.TrainScheduleScreen
+import com.routein.app.ui.schedule.TrainScheduleViewModel
 import com.routein.app.search.SearchEntry
 import com.routein.app.search.SearchEntryType
 import com.routein.app.ui.explore.ExploreMapScreen
@@ -65,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private val sleepAlarmViewModel: SleepAlarmViewModel by viewModels()
     private val exploreSearchViewModel: ExploreSearchViewModel by viewModels()
     private val nfcViewModel: NfcBalanceViewModel by viewModels()
+    private val scheduleViewModel: TrainScheduleViewModel by viewModels()
 
     /** Hasil pencarian Explore → asal/tujuan Pathfinder, lalu buka tab Pathfinder. */
     private fun routeWith(side: EndpointSide, entry: SearchEntry) {
@@ -98,6 +101,7 @@ class MainActivity : ComponentActivity() {
                 val alarmStatus by sleepAlarmViewModel.status.collectAsState()
                 val searchState by exploreSearchViewModel.state.collectAsState()
                 val nfcState by nfcViewModel.state.collectAsState()
+                val scheduleState by scheduleViewModel.state.collectAsState()
                 val snackbarHostState = remember { SnackbarHostState() }
 
                 // Saldo kartu terakhir tampil di pill NFC peta Explore.
@@ -189,7 +193,13 @@ class MainActivity : ComponentActivity() {
                                 offlineMapFile = viewModel.getOfflineMapFile(),
                                 onSearchClick = { exploreSearchViewModel.open() },
                                 onNfcClick = { nfcViewModel.open() },
-                                onScheduleClick = { /* Handled in Phase 2 */ },
+                                onScheduleClick = {
+                                    // Stasiun yang sedang dipilih di pencarian Explore ikut terpilih.
+                                    val selected = searchState.selected
+                                    scheduleViewModel.open(
+                                        selected?.takeIf { it.type == SearchEntryType.TRAIN_STATION }?.stopIds?.firstOrNull(),
+                                    )
+                                },
                                 onRegionSelect = { viewModel.selectProvinceRegion(it) },
                                 onToggleSmartModeRain = { viewModel.toggleSmartModeRain(it) },
                                 onToggleSmartModeNight = { viewModel.toggleSmartModeNight(it) },
@@ -240,6 +250,18 @@ class MainActivity : ComponentActivity() {
                     )
                 } else if (searchState.selected != null && exploreVisible) {
                     BackHandler { exploreSearchViewModel.clearSelection() }
+                }
+
+                if (scheduleState.isOpen) {
+                    BackHandler { scheduleViewModel.close() }
+                    TrainScheduleScreen(
+                        state = scheduleState,
+                        lines = scheduleViewModel.linesAt(scheduleState),
+                        departures = scheduleViewModel.upcoming(scheduleState),
+                        onClose = scheduleViewModel::close,
+                        onStation = scheduleViewModel::selectStation,
+                        onLine = scheduleViewModel::selectLine,
+                    )
                 }
 
                 // Cek saldo kartu NFC (layar penuh). Mode pembaca aktif hanya selama layar ini

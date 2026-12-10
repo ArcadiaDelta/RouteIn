@@ -28,7 +28,8 @@ Semua perhitungan rute berjalan di HP dari data yang dibundel di aplikasi, jadi 
 | **Mode Hujan / Malam** | ✅ | **Hujan**: jalan kaki terbuka lebih dari 150 m diberi penalti 3,5× waktunya, jadi rute dengan transfer beratap (skybridge) lebih dipilih. Menyala sendiri bila curah hujan di Jabodetabek > 0,5 mm (Open-Meteo, dicek tiap 15 menit, lokasi yang dikirim hanya titik tengah Jabodetabek). **Malam**: rute yang sudah tutup pada jam berangkat tidak dipakai, sehingga hanya layanan yang masih jalan (termasuk AMARI 24 jam) yang muncul. Menyala sendiri pukul 22.30–04.30 WIB. Saklar manual selalu menang; tanda *auto* muncul saat deteksi otomatis aktif. |
 | Lalu lintas langsung (OSRM, TomTom) | 🚧 | Sudah ada di mesin Python, belum dipanggil dari aplikasi. |
 | **NFC cek saldo** | ✅ | Tempel kartu di layar *Cek Saldo Kartu* (tombol NFC di peta). Membaca e-Money, TapCash, Brizzi, Flazz, JakCard, dan KMT, hanya baca, tanpa top-up. Menampilkan apakah saldo cukup untuk gerbang (minimal Rp5.000) dan tarif rute yang dipilih. Perintah kartu dari dokumentasi komunitas, belum resmi dari bank; Flazz generasi lama dan sebagian Brizzi saldonya terkunci. **Belum dicoba dengan kartu fisik.** |
-| Jadwal kereta, wilayah Yogyakarta | 🚧 | Masih tombol placeholder. |
+| **Jadwal kereta (KRL)** | ✅ | Tombol *Train Schedule* di peta: pilih stasiun, saring per jalur, keberangkatan berikutnya + KERETA TERAKHIR. Data = **snapshot** jadwal KRL per 6 Okt 2026 dari [ShioriLabs/commute](https://github.com/ShioriLabs/commute) lewat [sobat-krl-master-data](https://github.com/kangfarih/sobat-krl-master-data), lisensi **ODbL 1.0** (atribusi + share-alike; tabel `train_schedules` juga ODbL). Bukan info layanan KAI Commuter terkini. MRT/LRT belum ada jadwalnya. Isi ulang: `python -m scripts.transit.krl_schedules --download`. |
+| Wilayah Yogyakarta | 🚧 | Masih tombol placeholder. |
 
 ## Data
 
@@ -108,7 +109,7 @@ Isi tes ini:
 - **`GoldenCasesTest`**: 62 kasus golden, mencakup kandidat halte, perkiraan jam sibuk, 4 kategori rute, tarif, mode hujan, dan mode malam.
 - **`RealNetworkTest`**: rute di data asli valid dan cepat, mode malam hanya memakai rute yang masih beroperasi, dan (opsional) dibandingkan dengan keluaran Python lewat variabel lingkungan `ROUTEIN_PY_EXPECTED`.
 - **`PlaceSearchTest`**: urutan hasil pencarian harus sama persis dengan acuan Python di [`tests/scripts/golden/search_golden.json`](tests/scripts/golden/search_golden.json).
-- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**, **`LineBoundsTest`**, **`SmartModeDetectorTest`**, **`CardProtocolsTest`** (pembacaan saldo tiap jenis kartu dengan kartu tiruan).
+- **`PolylineSlicerTest`**, **`PeakHourEstimateTest`**, **`FavoriteRoutesTest`**, **`SleepAlarmRulesTest`**, **`LineBoundsTest`**, **`SmartModeDetectorTest`**, **`CardProtocolsTest`** (pembacaan saldo tiap jenis kartu dengan kartu tiruan), **`TrainSchedulesTest`**.
 
 ### Mencoba Sleep Alarm di emulator
 
@@ -137,7 +138,7 @@ python -m venv .venv
 
 | Perintah | Fungsi |
 |---|---|
-| `.venv\Scripts\python -m pytest` | Semua tes Python (278 tes) |
+| `.venv\Scripts\python -m pytest` | Semua tes Python (282 tes) |
 | `.venv\Scripts\python -m scripts.build_transit_assets --download` | Unduh GTFS + data OSM lalu bangun ulang aset transit |
 | `.venv\Scripts\python -m tools.simulator.server` | Simulator peta dan rute di browser, buka http://127.0.0.1:8765 |
 | `.venv\Scripts\python -m tools.simulator.server --live` | Simulator dengan akses lewat OSRM dan lalu lintas langsung |
